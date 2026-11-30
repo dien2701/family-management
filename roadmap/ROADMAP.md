@@ -90,6 +90,7 @@
 | 51 | Cây: tính xưng hô giữa hai người | Claude Code | **Opus** · high | ✅ 2026-11-16 |
 | 52 | Cây: ảnh trong Xem cây trước khi in, dòng năm không ✝, ẩn bảng tùy chọn | Claude Code | **Opus** · medium | ✅ 2026-11-16 |
 | 53 | Cây: ô dọc hẹp hơn, tên đủ dòng, năm chưa rõ ghi ? | Claude Code | **Opus** · medium | ✅ 2026-11-16 |
+| 54 | Hỏi "Tôi là ai" ngay sau khi đăng ký, ô không nhắc lại | Claude Code | **Opus** · high | ✅ 2026-11-30 |
 
 ## ▶️ Đợt tiếp theo: chưa có (GĐ F đã xong)
 
@@ -1350,3 +1351,22 @@ DECISIONS #102
 **✅ Đã làm:** như checklist. Lần thử đầu (ảnh 36px, chữ 14px, tối đa 3 dòng) đã bỏ theo ý người dùng. Ô ngang không đổi.
 Cỡ ô kéo tay đã lưu trên máy (nếu có) vẫn giữ cỡ cũ.
 File chính: `features/tree/{nodeSize,nodeText}.ts`, `features/tree/components/MemberNode.tsx`, `features/tree/print/scene.ts`, `docs/{DECISIONS,DESIGN}.md`.
+
+---
+
+# GIAI ĐOẠN G — BỔ SUNG SAU GĐ F
+
+### Đợt 54 - Hỏi "Tôi là ai" ngay sau khi đăng ký, ô không nhắc lại ✅ 2026-11-30
+IDEA §6.3 · DECISIONS #79–#82, #93, #107 · `shared/api/openapi.yaml`
+
+- [x] **Hợp đồng**: `MeResponse.identityPromptDismissed`, `POST /api/me/identity-prompt/dismiss` (trả `MeResponse`); `npm run gen:api`. ✅ 2026-11-30
+- [x] **BE**: V25 thêm cột `user_account.identity_prompt_dismissed`; entity, `AuthService.dismissIdentityPrompt`, `MeController`. ✅ 2026-11-30
+- [x] **FE**: `features/link/components/IdentityPromptDialog.tsx` gắn ở `AppShell`; tách phần tìm + gửi yêu cầu thành `IdentitySearch.tsx` dùng chung với trang Tôi là ai. ✅ 2026-11-30
+- [x] **Sửa sau khi người dùng thử**: chỉ danh sách thành viên cuộn (thanh cuộn mảnh), ô tìm ở trên và chân (ô tích + 2 nút) luôn hiện; trang Tôi là ai danh sách cao tối đa 60dvh, cuộn riêng. ✅ 2026-11-30
+- [x] Duyệt tài khoản: đã tắt sẵn bằng `REQUIRE_ACCOUNT_APPROVAL=false` (#93), không sửa. ✅ 2026-11-30
+
+**✅ Đã làm:** như checklist. Hộp thoại hỏi một lần mỗi lần mở/tải lại app (state của `AppShell`), không dùng storage.
+File chính: `db/migration/V25__identity_prompt_dismissed.sql`, `auth/{entity/UserAccount,dto/MeResponse,service/AuthService,controller/MeController}.java`,
+`features/link/components/{IdentityPromptDialog,IdentitySearch}.tsx`, `features/link/{api,hooks,strings}.ts`, `features/link/pages/MyIdentityPage.tsx`, `layout/AppShell.tsx`.
+
+🧪 Test tay: đăng ký tài khoản mới → vào app thấy hộp thoại; "Chưa có trong danh sách" → hiện lời nhắc, tải lại trang thì hỏi lại; tích "Không nhắc lại" + "Để sau" → tải lại không hỏi nữa (cả máy khác); chọn "Đây là tôi" → gửi yêu cầu, không hỏi nữa khi đang chờ duyệt.

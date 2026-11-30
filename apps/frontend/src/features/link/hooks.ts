@@ -5,9 +5,10 @@ import { linkApi } from './api'
 const MINE_KEY = ['link-requests', 'mine'] as const
 
 /** Các yêu cầu "Đây là tôi" của tài khoản này, mới nhất trước. */
-export function useMyLinkRequests() {
+export function useMyLinkRequests(enabled = true) {
   return useQuery({
     queryKey: MINE_KEY,
+    enabled,
     queryFn: linkApi.myRequests,
     // Admin có thể vừa duyệt hoặc từ chối ở nơi khác
     staleTime: 5_000,
@@ -50,5 +51,14 @@ export function useUnlinkMe() {
         // Hồ sơ vừa mất dấu "Đây là bạn" và quyền sửa
         queryClient.invalidateQueries({ queryKey: ['members'] }),
       ]),
+  })
+}
+
+/** "Không nhắc lại" hộp thoại "Tôi là ai" (DECISIONS #107). */
+export function useDismissIdentityPrompt() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: linkApi.dismissPrompt,
+    onSuccess: (me) => queryClient.setQueryData(ME_KEY, me),
   })
 }

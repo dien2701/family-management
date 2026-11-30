@@ -268,6 +268,17 @@ public class AuthService {
         return toMe(user);
     }
 
+    /** "Không nhắc lại" hộp thoại "Tôi là ai" (DECISIONS #107); chỉ là tùy chọn riêng nên không ghi audit. */
+    @Transactional
+    public MeResponse dismissIdentityPrompt(Long userId) {
+        UserAccount user = users.findById(userId)
+                .filter(u -> u.getStatus() == AccountStatus.ACTIVE)
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED",
+                        "Chưa đăng nhập hoặc phiên đăng nhập đã hết hạn."));
+        user.dismissIdentityPrompt();
+        return toMe(user);
+    }
+
     // ---------- Quên mật khẩu ----------
 
     /** Luôn trả cùng một phản hồi, dù email có tài khoản hay không. */

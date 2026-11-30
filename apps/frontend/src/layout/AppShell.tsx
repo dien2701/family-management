@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router'
 import { isApproved } from '@/features/auth/routing'
+import { IdentityPromptDialog } from '@/features/link/components/IdentityPromptDialog'
 import { PushPrompt } from '@/features/notification/components/PushPrompt'
 import { FillTransferDialog } from '@/features/prayer/components/FillTransferDialog'
 import { useAuth } from '@/hooks/useAuth'
@@ -55,6 +56,8 @@ export function AppShell() {
           <Outlet />
           {/* Hỏi chuyển thông tin bài khấn đã điền trên máy vào tài khoản sau khi đăng nhập (DECISIONS #90) */}
           <FillTransferDialog />
+          {/* Hỏi "Tôi là ai" mỗi lần mở app khi chưa liên kết (DECISIONS #107) */}
+          <IdentityPromptDialog />
         </main>
       </div>
       <BottomNav />

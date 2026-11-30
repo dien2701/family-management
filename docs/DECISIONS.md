@@ -566,6 +566,14 @@
     - Chọn vai trò khác thì mở hộp xác nhận chồng lên hộp chi tiết (nêu quyền của vai trò mới, người đó phải đăng nhập lại); Hủy thì ô về vai trò cũ, xong thì hộp chi tiết hiện vai trò mới.
     - API mới `PUT /api/admin/accounts/{id}/role` (`{ systemRole }`) đổi thẳng mọi chiều trong một giao dịch, giữ các chặn: tự đổi (`SELF_ACTION_FORBIDDEN`), Admin gốc (`ROOT_ADMIN_PROTECTED`), Admin cuối cùng (`LAST_ADMIN`), chưa duyệt/khóa/cùng vai trò (`INVALID_ACCOUNT_STATE`); thu hồi refresh token, audit `CHANGE_ROLE`. Bốn API cấp/gỡ cũ giữ lại nhưng giao diện không dùng nữa.
 
+## AF. Hỏi "Tôi là ai" ngay sau khi đăng ký (chốt 2026-11-30, hỏi đáp với người dùng)
+107. **Tài khoản chưa liên kết được hỏi "Tôi là ai" bằng hộp thoại mỗi lần mở app** (bổ sung #79–#82)
+    → **Chốt:**
+    - Duyệt tài khoản vẫn tắt bằng `REQUIRE_ACCOUNT_APPROVAL=false` (#93, đã có): đăng ký xong vào app ngay, tài khoản đang chờ được tự duyệt lúc khởi động. Không đổi gì ở phần này.
+    - Hộp thoại hiện cho **mọi tài khoản đã duyệt** (kể cả Quản trị viên, Trưởng chi, tài khoản cũ) khi: chưa liên kết, không có yêu cầu đang chờ, chưa tắt nhắc. Hỏi một lần mỗi lần mở/tải lại app (trạng thái trong bộ nhớ của `AppShell`), nên đăng ký xong là hỏi ngay.
+    - Nội dung: ô tìm thành viên + nút "Đây là tôi" (gửi yêu cầu như trang Tôi là ai, **vẫn cần Quản trị viên duyệt**), nút "Chưa có trong danh sách" (đóng và nhắc nhờ Quản trị viên/Trưởng chi thêm vào gia phả), nút "Để sau", ô tích "Không nhắc lại câu hỏi này".
+    - Ô tích áp dụng cho cả hai nút (và nút đóng). Lưu trên server: cột `user_account.identity_prompt_dismissed` (V25), `MeResponse.identityPromptDismissed`, `POST /api/me/identity-prompt/dismiss`. Không có nút bật lại; trang Thêm > Tôi là ai vẫn dùng được bất cứ lúc nào.
+
 ## Việc còn chờ
 - Nhà cung cấp email OTP chính thức.
 - Chính sách bảo mật: bản nháp cần người có trách nhiệm pháp lý duyệt. Cần cập nhật khi duyệt: Trợ lý AI nay mở cho khách (#91) và giọng nói do trình duyệt xử lý (#92).

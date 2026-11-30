@@ -55,6 +55,24 @@ tags:
   - name: prayers
     description: Bài khấn do Admin soạn mẫu và thông tin cá nhân người dùng điền riêng từng bài (DECISIONS #90)
 paths:
+  /api/me/identity-prompt/dismiss:
+    post:
+      tags:
+        - me
+      summary: Không nhắc lại hộp thoại "Tôi là ai"
+      operationId: dismissIdentityPrompt
+      description: Lưu tùy chọn "Không nhắc lại câu hỏi này" của tài khoản đang đăng nhập (DECISIONS #107).
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /api/me/consent:
     post:
       tags:
@@ -3952,6 +3970,9 @@ components:
           type: integer
           format: int64
           description: Thành viên mà tài khoản đã liên kết ("Tôi là ai"); không có nghĩa là chưa liên kết.
+        identityPromptDismissed:
+          type: boolean
+          description: Đã tích "Không nhắc lại" ở hộp thoại "Tôi là ai" (DECISIONS #107).
         createdAt:
           type: string
           format: date-time

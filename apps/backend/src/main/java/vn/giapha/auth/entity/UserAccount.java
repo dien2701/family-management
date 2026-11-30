@@ -67,6 +67,9 @@ public class UserAccount {
     @Column(name = "member_id")
     private Long memberId;
 
+    @Column(name = "identity_prompt_dismissed", nullable = false)
+    private boolean identityPromptDismissed;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -193,6 +196,15 @@ public class UserAccount {
     /** Khóa hay từ chối tài khoản không gỡ liên kết (DECISIONS #82); chỉ User hoặc Admin hủy mới gọi hàm này. */
     public void unlinkMember() {
         this.memberId = null;
+    }
+
+    public boolean isIdentityPromptDismissed() {
+        return identityPromptDismissed;
+    }
+
+    /** Tích "Không nhắc lại" ở hộp thoại "Tôi là ai" (DECISIONS #107). */
+    public void dismissIdentityPrompt() {
+        this.identityPromptDismissed = true;
     }
 
     public Instant getCreatedAt() {

@@ -49,4 +49,14 @@ class MeController {
             @Valid @RequestBody ConsentRequest ignored, HttpServletRequest http) {
         return authService.acceptConsent(current.userId(), http.getRemoteAddr());
     }
+
+    @Operation(operationId = "dismissIdentityPrompt", summary = "Không nhắc lại hộp thoại \"Tôi là ai\"",
+            description = "Lưu tùy chọn \"Không nhắc lại câu hỏi này\" của tài khoản đang đăng nhập (DECISIONS #107).")
+    @ApiResponse(responseCode = "200", description = "Thành công")
+    @ApiResponse(responseCode = "401", ref = ApiRefs.UNAUTHORIZED)
+    @ApiResponse(responseCode = "403", ref = ApiRefs.FORBIDDEN)
+    @PostMapping("/api/me/identity-prompt/dismiss")
+    MeResponse dismissIdentityPrompt(@Parameter(hidden = true) CurrentUser current) {
+        return authService.dismissIdentityPrompt(current.userId());
+    }
 }

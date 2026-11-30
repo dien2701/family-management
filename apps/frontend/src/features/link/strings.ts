@@ -55,6 +55,16 @@ export const linkStrings = {
     cancel: 'Hủy',
     sent: 'Đã gửi yêu cầu. Quản trị viên sẽ duyệt sớm.',
   },
+  prompt: {
+    title: 'Bạn là ai trong gia phả?',
+    intro:
+      'Tìm và chọn đúng hồ sơ của bạn để liên kết tài khoản. Quản trị viên sẽ duyệt yêu cầu, sau đó bạn tự sửa được hồ sơ của mình.',
+    notListed: 'Chưa có trong danh sách',
+    later: 'Để sau',
+    dontAskAgain: 'Không nhắc lại câu hỏi này',
+    notListedNotice:
+      'Hãy nhờ Quản trị viên hoặc Trưởng chi thêm bạn vào gia phả, rồi vào Thêm > Tôi là ai để chọn hồ sơ của mình.',
+  },
   errors: {
     ACCOUNT_ALREADY_LINKED: 'Tài khoản của bạn đã liên kết với một thành viên. Hãy hủy liên kết cũ trước.',
     MEMBER_ALREADY_LINKED: 'Thành viên này đã có tài khoản khác liên kết. Nếu đây là bạn, hãy nhờ Quản trị viên xử lý.',

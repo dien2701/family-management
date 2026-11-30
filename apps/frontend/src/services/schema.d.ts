@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/me/identity-prompt/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Không nhắc lại hộp thoại "Tôi là ai"
+         * @description Lưu tùy chọn "Không nhắc lại câu hỏi này" của tài khoản đang đăng nhập (DECISIONS
+         */
+        post: operations["dismissIdentityPrompt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/consent": {
         parameters: {
             query?: never;
@@ -2241,6 +2261,8 @@ export interface components {
              * @description Thành viên mà tài khoản đã liên kết ("Tôi là ai"); không có nghĩa là chưa liên kết.
              */
             memberId?: number;
+            /** @description Đã tích "Không nhắc lại" ở hộp thoại "Tôi là ai" (DECISIONS */
+            identityPromptDismissed?: boolean;
             /** Format: date-time */
             createdAt?: string;
         };
@@ -3010,6 +3032,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    dismissIdentityPrompt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     consent: {
         parameters: {
             query?: never;

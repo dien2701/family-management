@@ -4,23 +4,15 @@ import { Link } from 'react-router'
 import { Alert } from '@/components/shared/Alert'
 import { Badge } from '@/components/shared/Badge'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
-import { MemberIdentity } from '@/components/shared/MemberIdentity'
 import { SectionCard } from '@/components/shared/SectionCard'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useMe } from '@/hooks/useMe'
-import { useMemberSearch } from '@/hooks/useMemberSearch'
-import { ApiError } from '@/services/client'
-import type { LinkRequest, MemberSummary } from '@/types/api'
+import type { LinkRequest } from '@/types/api'
 import { formatDate } from '@/utils/date'
-import { useCreateLinkRequest, useLinkedMember, useMyLinkRequests, useUnlinkMe } from '../hooks'
+import { linkErrorMessage as errorMessage } from '../api'
+import { IdentitySearch } from '../components/IdentitySearch'
+import { useLinkedMember, useMyLinkRequests, useUnlinkMe } from '../hooks'
 import { linkStrings as s } from '../strings'
-
-function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return (error.code && s.errors[error.code]) || error.message
-  return s.genericError
-}
 
 type CardProps = { title: string; icon: LucideIcon; badge?: ReactNode; children: ReactNode }
 
@@ -147,94 +139,9 @@ function PendingCard({ request }: { request: LinkRequest }) {
 }
 
 function SearchCard() {
-  const [query, setQuery] = useState('')
-  const [target, setTarget] = useState<MemberSummary | null>(null)
-  const search = useMemberSearch(useDebouncedValue(query))
-  const create = useCreateLinkRequest()
-  const members = search.data?.items ?? []
-  const total = search.data?.totalElements ?? 0
-
-  const close = () => {
-    if (create.isPending) return
-    create.reset()
-    setTarget(null)
-  }
-
   return (
     <Card title={s.search.title} icon={Search}>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="identity-search" className="text-base font-medium">
-          {s.search.label}
-        </label>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-text-muted"
-            aria-hidden="true"
-          />
-          <Input
-            id="identity-search"
-            type="search"
-            value={query}
-            placeholder={s.search.placeholder}
-            autoComplete="off"
-            className="pl-10"
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {search.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <Alert className="w-full">{s.search.loadFailed}</Alert>
-          <Button variant="secondary" onClick={() => void search.refetch()}>
-            {s.page.retry}
-          </Button>
-        </div>
-      ) : search.isPending ? (
-        <p role="status" className="py-6 text-center text-text-muted">
-          {s.search.loading}
-        </p>
-      ) : members.length === 0 ? (
-        <p className="py-6 text-center text-text-muted">{query.trim() ? s.search.noMatch : s.search.empty}</p>
-      ) : (
-        <>
-          <ul aria-label={s.search.results} className="rounded-field border border-border">
-            {members.map((member) => (
-              <li
-                key={member.id}
-                className="flex flex-col gap-3 border-b border-border p-3 last:border-b-0 md:flex-row md:items-center md:justify-between"
-              >
-                <div className="min-w-0">
-                  <MemberIdentity member={member} />
-                </div>
-                <Button
-                  variant="secondary"
-                  aria-label={s.search.thisIsMeFor(member.fullName)}
-                  className="md:shrink-0"
-                  onClick={() => setTarget(member)}
-                >
-                  {s.search.thisIsMe}
-                </Button>
-              </li>
-            ))}
-          </ul>
-          {total > members.length && (
-            <p className="text-sm text-text-muted tabular-nums">{s.search.truncated(members.length, total)}</p>
-          )}
-        </>
-      )}
-
-      <ConfirmDialog
-        open={target !== null}
-        title={s.confirm.title}
-        description={target ? s.confirm.description(target.fullName) : ''}
-        confirmLabel={s.confirm.confirm}
-        cancelLabel={s.confirm.cancel}
-        loading={create.isPending}
-        error={create.isError ? errorMessage(create.error) : null}
-        onConfirm={() => target && create.mutate(target.id, { onSuccess: () => setTarget(null) })}
-        onCancel={close}
-      />
+      <IdentitySearch />
     </Card>
   )
 }
