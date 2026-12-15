@@ -47,6 +47,12 @@
   --color-header: #d6e6f5;
   --color-hero-from: #d9e8f7;
   --color-hero-to: #f7fafd;
+  /* Bài khấn theo file Word mẫu (DECISIONS #109, DESIGN §1): tiêu đề mục, khung Lưu ý, bảng */
+  --color-prayer-heading: #8b1a1a;
+  --color-prayer-note: #c9a227;
+  --color-prayer-note-bg: #fbf6ea;
+  --color-prayer-table: #a88a4a;
+  --color-prayer-table-head: #f3e6c8;
 
   --radius-button: 10px;
   --radius-field: 12px;
@@ -116,6 +122,11 @@
   --color-header: #172539;
   --color-hero-from: #1e3352;
   --color-hero-to: #16202f;
+  --color-prayer-heading: #f2a097;
+  --color-prayer-note: #a88a3a;
+  --color-prayer-note-bg: #252015;
+  --color-prayer-table: #8f7640;
+  --color-prayer-table-head: #352c1a;
   --shadow-card: 0 2px 12px rgb(0 0 0 / 0.35);
   --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.5);
 }

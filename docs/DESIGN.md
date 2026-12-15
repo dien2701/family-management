@@ -38,6 +38,9 @@ Nguồn: skill ui-ux-pro-max + docs/theme.png
 | | `--color-danger` / `-bg` | `#C5221F` / `#FDECEA` | Lỗi, nút Xóa/Khóa |
 | Mẫu điện thoại (#96) | `--color-header` | `#D6E6F5` (tối `#172539`) | Nền header (cả điện thoại và máy tính) |
 | | `--color-hero-from` / `--color-hero-to` | `#D9E8F7` → `#F7FAFD` (tối `#1E3352` → `#16202F`) | Nền chuyển màu nhạt của thẻ chào Trang chủ (`bg-linear-to-br from-hero-from to-hero-to`) |
+| Bài khấn (#109) | `--color-prayer-heading` | `#8B1A1A` (tối `#F2A097`) | Tiêu đề mục `## ` trong Lưu ý (đỏ đậm như file Word mẫu) |
+| | `--color-prayer-note` / `-bg` | `#C9A227` / `#FBF6EA` (tối `#A88A3A` / `#252015`) | Khung Lưu ý: viền vàng 2px, nền kem |
+| | `--color-prayer-table` / `-head` | `#A88A4A` / `#F3E6C8` (tối `#8F7640` / `#352C1A`) | Bảng trong Lưu ý: viền vàng nâu 1px, hàng đầu nền vàng nhạt chữ đậm căn giữa |
 
 **Màu theo loại sự kiện.** Luôn kèm icon hoặc chữ, không phân biệt bằng màu đơn thuần:
 
@@ -186,6 +189,11 @@ Dùng shadcn/ui làm nền, chỉnh theo token ở trên.
   --color-header: #D6E6F5;
   --color-hero-from: #D9E8F7;
   --color-hero-to: #F7FAFD;
+  --color-prayer-heading: #8B1A1A;
+  --color-prayer-note: #C9A227;
+  --color-prayer-note-bg: #FBF6EA;
+  --color-prayer-table: #A88A4A;
+  --color-prayer-table-head: #F3E6C8;
 
   --radius-button: 10px;
   --radius-field: 12px;

@@ -17,30 +17,24 @@ import { FormField } from '@/components/shared/FormField'
 import { SectionCard } from '@/components/shared/SectionCard'
 import { StickyActions } from '@/components/shared/StickyActions'
 import { Button } from '@/components/ui/button'
-import { DualDateInput } from '@/components/ui/DualDateInput'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { isAdmin, isApproved } from '@/features/auth/routing'
 import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/client'
 import type { Prayer } from '@/types/api'
-import {
-  lunarToDualDate,
-  resolveDualDate,
-  todayInVietnam,
-  toLunar,
-  type DualDateValue,
-} from '@/utils/lunar'
+import { todayInVietnam, toLunar } from '@/utils/lunar'
+import { FontSizeControl } from '../components/FontSizeControl'
 import { PrayerFormDialog } from '../components/PrayerFormDialog'
 import { PrayerText } from '../components/PrayerText'
 import { ReaderMode } from '../components/ReaderMode'
+import { useFontScale } from '../fontScale'
 import { useDeletePrayer, usePrayer, usePrayerFill, useSavePrayerFill } from '../hooks'
 import { readLocalFill, saveLocalFill, type FillValues, type LocalFill } from '../localFill'
 import {
   DATE_SLOTS,
   MAX_NOTE,
   MAX_VALUE,
-  hasDateSlot,
   lunarDateValues,
   userSlots,
 } from '../slots'
@@ -177,27 +171,18 @@ type FillPanelProps = {
 
 type SaveStatus = { at: 'info' | 'note'; result: 'saved' | 'failed' } | null
 
-const EMPTY_DATE_VALUES = Object.fromEntries(DATE_SLOTS.map((name) => [name, '']))
-
 function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPanelProps) {
   const save = useSavePrayerFill()
   const [draft, setDraft] = useState<FillValues>(initial.values)
   const [note, setNote] = useState(initial.note)
-  // Ngày cúng mặc định hôm nay theo âm lịch, chỉ để tính ô ngày âm, không lưu (DECISIONS #108)
-  const [date, setDate] = useState<DualDateValue>(() => lunarToDualDate(toLunar(todayInVietnam())))
+  // Ô ngày âm luôn là hôm nay theo âm lịch, không chọn và không lưu
+  const [today] = useState(() => lunarDateValues(toLunar(todayInVietnam())))
   const [reading, setReading] = useState(false)
+  const font = useFontScale()
   const [status, setStatus] = useState<SaveStatus>(null)
 
   const slots = useMemo(() => userSlots(prayer.content), [prayer.content])
-  const showDate = useMemo(() => hasDateSlot(prayer.content), [prayer.content])
-  const dateResult = useMemo(() => resolveDualDate(date), [date])
-  const shown = useMemo(
-    () => ({
-      ...draft,
-      ...(dateResult.status === 'full' ? lunarDateValues(dateResult.lunar) : EMPTY_DATE_VALUES),
-    }),
-    [draft, dateResult],
-  )
+  const shown = useMemo(() => ({ ...draft, ...today }), [draft, today])
 
   const change = (name: string, value: string) => {
     setDraft((d) => ({ ...d, [name]: value }))
@@ -243,7 +228,7 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
   return (
     <>
       <SectionCard title={s.yourInfo} icon={UserRound}>
-        {slots.length === 0 && !showDate ? (
+        {slots.length === 0 ? (
           <p className="text-text-muted">{s.noSlots}</p>
         ) : (
           <form
@@ -254,40 +239,28 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
             }}
             className="flex flex-col gap-4"
           >
-            {showDate && (
-              <DualDateInput
-                label={s.ritualDate}
-                value={date}
-                onChange={setDate}
-                hint={s.ritualDateHint}
-              />
-            )}
-            {slots.length > 0 && (
-              <>
-                <div className="grid gap-4 md:grid-cols-2">
-                  {slots.map((name) => (
-                    <FormField key={name} label={name}>
-                      <Input
-                        value={draft[name] ?? ''}
-                        maxLength={MAX_VALUE}
-                        autoComplete="off"
-                        onChange={(e) => change(name, e.target.value)}
-                      />
-                    </FormField>
-                  ))}
-                </div>
-                <p className="text-sm text-text-muted">
-                  {s.slotHint} {storageHint}
-                </p>
-                {fillFailed && <Alert>{s.fillLoadFailed}</Alert>}
-                {statusAlert('info')}
-                <div>
-                  <Button type="submit" loading={save.isPending} disabled={fillFailed}>
-                    {s.save}
-                  </Button>
-                </div>
-              </>
-            )}
+            <div className="grid gap-4 md:grid-cols-2">
+              {slots.map((name) => (
+                <FormField key={name} label={name}>
+                  <Input
+                    value={draft[name] ?? ''}
+                    maxLength={MAX_VALUE}
+                    autoComplete="off"
+                    onChange={(e) => change(name, e.target.value)}
+                  />
+                </FormField>
+              ))}
+            </div>
+            <p className="text-sm text-text-muted">
+              {s.slotHint} {storageHint}
+            </p>
+            {fillFailed && <Alert>{s.fillLoadFailed}</Alert>}
+            {statusAlert('info')}
+            <div>
+              <Button type="submit" loading={save.isPending} disabled={fillFailed}>
+                {s.save}
+              </Button>
+            </div>
           </form>
         )}
       </SectionCard>
@@ -296,18 +269,29 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
         title={s.content}
         icon={ScrollText}
         action={
-          <Button variant="secondary" className="shrink-0" onClick={() => setReading(true)}>
-            <BookOpen aria-hidden="true" />
-            {s.readerOpen}
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            <FontSizeControl font={font} />
+            {/* Điện thoại chỉ hiện icon để đủ chỗ cho nút cỡ chữ */}
+            <Button
+              variant="secondary"
+              aria-label={s.readerOpen}
+              className="w-11 px-0 md:w-auto md:px-4"
+              onClick={() => setReading(true)}
+            >
+              <BookOpen aria-hidden="true" />
+              <span className="hidden md:inline">{s.readerOpen}</span>
+            </Button>
+          </div>
         }
       >
-        <PrayerText content={prayer.content} values={shown} className="text-lg leading-relaxed" />
+        <div className="text-xl">
+          <PrayerText content={prayer.content} values={shown} scale={font.scale} />
+        </div>
       </SectionCard>
 
       {prayer.notes && (
         <SectionCard title={s.notes} icon={Info}>
-          <PrayerText content={prayer.notes} className="leading-relaxed" />
+          <PrayerText content={prayer.notes} variant="notes" />
         </SectionCard>
       )}
 
@@ -342,8 +326,12 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
       </SectionCard>
 
       {reading && (
-        <ReaderMode title={prayer.title} onClose={() => setReading(false)}>
-          <PrayerText content={prayer.content} values={shown} />
+        <ReaderMode
+          title={prayer.title}
+          actions={<FontSizeControl font={font} />}
+          onClose={() => setReading(false)}
+        >
+          <PrayerText content={prayer.content} values={shown} scale={font.scale} />
         </ReaderMode>
       )}
     </>

@@ -3,13 +3,19 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { prayerStrings } from '../strings'
 
-type ReaderModeProps = { title: string; children: ReactNode; onClose: () => void }
+type ReaderModeProps = {
+  title: string
+  /** Nút thêm cạnh nút Thoát (đổi cỡ chữ). */
+  actions?: ReactNode
+  children: ReactNode
+  onClose: () => void
+}
 
 /**
  * Đọc bài toàn màn hình, chữ lớn (DECISIONS #90). Giữ màn hình sáng bằng Wake Lock nếu trình duyệt hỗ trợ.
  * Dùng <dialog> gốc để có sẵn khóa focus và đóng bằng Esc; chỉ dựng khi đang mở.
  */
-export function ReaderMode({ title, children, onClose }: ReaderModeProps) {
+export function ReaderMode({ title, actions, children, onClose }: ReaderModeProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -65,12 +71,15 @@ export function ReaderMode({ title, children, onClose }: ReaderModeProps) {
           <h2 id={titleId} className="text-xl leading-tight font-bold md:text-2xl">
             {title}
           </h2>
-          <Button variant="secondary" onClick={onClose} className="shrink-0">
-            <X aria-hidden="true" />
-            {prayerStrings.detail.readerClose}
-          </Button>
+          <div className="flex shrink-0 gap-2">
+            {actions}
+            <Button variant="secondary" onClick={onClose}>
+              <X aria-hidden="true" />
+              {prayerStrings.detail.readerClose}
+            </Button>
+          </div>
         </div>
-        <div className="text-2xl leading-loose md:text-3xl md:leading-loose">{children}</div>
+        <div className="text-2xl md:text-4xl">{children}</div>
       </div>
     </dialog>
   )

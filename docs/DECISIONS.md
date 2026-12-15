@@ -579,10 +579,18 @@
     → **Chốt:**
     - Chữ người dùng điền vào ô và ngày âm tự điền hiện **in nghiêng, đậm vừa, màu `--color-accent-text`**, cả ở chế độ Đọc chữ to; ô chưa điền vẫn là "........" màu phụ.
     - Nội dung và Lưu ý nhận định dạng đơn giản: `**chữ đậm**`, `_chữ nghiêng_` (trong một dòng). Hiển thị bằng `features/prayer/components/PrayerText.tsx`, tách đoạn bằng hàm thuần `toPieces` ở `slots.ts`.
-    - Ô tên cố định `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` tự điền theo ô **"Ngày cúng"** (ô nhập Âm/Dương, mặc định hôm nay theo âm lịch). Ngày ≤ 10 ghi "mùng N", tháng nhuận ghi "N nhuận", năm ghi can chi kèm số: "Bính Ngọ (2026)". Ngày cúng **không lưu**, mở lại là hôm nay; ba ô này không có ô gõ và không lưu vào `values`. Ô khác như `{Ngày mất}` vẫn do người dùng gõ.
+    - Ô tên cố định `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` luôn tự điền theo **hôm nay** (âm lịch), không có ô chọn ngày cúng (🔁 2026-12-15, bỏ ô "Ngày cúng"). Ngày ≤ 10 ghi "mùng N", tháng nhuận ghi "N nhuận", năm ghi số kèm can chi: "2026 (Bính Ngọ)". Ngày **không lưu**, mở lại là hôm nay; ba ô này không có ô gõ và không lưu vào `values`. Ô khác như `{Ngày mất}` vẫn do người dùng gõ.
     - Khối **Lưu ý** do Admin soạn (`prayer.notes`, ≤ 10.000 ký tự, không bắt buộc), mọi người xem, hiện dưới bài khấn (không hiện ở Đọc chữ to).
     - **Ghi chú riêng** mỗi người (`prayer_fill.note`, ≤ 2.000 ký tự), thẻ cuối trang, có nút Lưu riêng nhưng lưu chung với thông tin đã điền (cùng quy tắc #90: tài khoản đã duyệt lưu server chỉ chính chủ, khách lưu trên máy dưới khóa `{note}` trong mục của bài, chuyển vào tài khoản khi đăng nhập). Không gửi lên AI.
     - Nhập sẵn 16 bài từ file mẫu bằng Flyway V27 (chỉ chèn khi chưa có bài cùng tiêu đề); mục 8 "Chuẩn bị lễ cúng giao thừa" gộp vào Lưu ý của hai bài giao thừa (lễ vật theo cột ngoài trời / trong nhà + trình tự). Bảng "Trình tự đi lễ chùa" và lưu ý đi lễ chùa gắn vào Lưu ý của bài 1–4. Câu chữ giữ nguyên văn (kể cả "dòng họ Nguyễn Nhân", "họ Nguyễn, họ Dương" ở bài rằm, mùng 1); tiêu đề đổi từ chữ in hoa sang chữ thường.
+
+## AH. Bố cục bài khấn theo file Word: căn lề, cách đoạn, bảng Trình tự, khung Lưu ý (chốt 2026-12-16, hỏi đáp với người dùng)
+109. **Bài khấn trình bày như "Bài văn khấn mẫu .docx"** (bổ sung #108)
+    → **Chốt:**
+    - Mỗi dòng là một đoạn. Ký hiệu đầu dòng: `>> ` căn giữa, `<< ` căn trái, `- ` thụt lề 2em; không ký hiệu thì căn đều hai bên. Dòng liền nhau cách 0,3em, có dòng trống ở giữa thì cách 0,6em; giãn dòng 1,6. Áp dụng cho cả nội dung, Lưu ý và chế độ Đọc chữ to. Bỏ dấu • ở các dòng "Kính lạy" cho giống Word.
+    - Lưu ý: `## Tên mục` là tiêu đề đỏ đậm (`--color-prayer-heading`); các dòng bắt đầu bằng `|` liền nhau là một bảng, hàng đầu là tiêu đề cột (nền `--color-prayer-table-head`, viền `--color-prayer-table`), cột có mọi ô ≤ 8 ký tự thì căn giữa. Mỗi nhóm chữ thường (cách nhau bằng dòng trống) nằm trong khung viền vàng nền kem (`--color-prayer-note`), dòng `- ` có dấu •. Tiêu đề và bảng nằm ngoài khung. Không đổi API hay DB, phần "Trình tự" viết trong Lưu ý.
+    - Hiển thị bằng `PrayerText` (`variant="notes"` cho Lưu ý), tách khối bằng hàm thuần `toBlocks` ở `slots.ts`.
+    - Flyway V28 viết lại nội dung và Lưu ý của 16 bài theo Word, **chỉ bài còn nguyên như V27** (so SHA-256 sau khi bỏ CR); bài Admin đã sửa tay thì giữ. Bài 1–4 có bảng "TRÌNH TỰ ĐI LỄ CHÙA"; hai bài giao thừa có bảng "CHUẨN BỊ LỄ CÚNG GIAO THỪA" (Lễ vật | Ngoài trời | Trong nhà, thay cho hai danh sách riêng của V27) và mục "TRÌNH TỰ THỰC HIỆN LỄ GIAO THỪA"; bài gia tiên mùng 1 Tết có mục "Lễ vật cúng sáng mùng 1 Tết" và "Thứ tự hành lễ".
 
 ## Việc còn chờ
 - Nhà cung cấp email OTP chính thức.
