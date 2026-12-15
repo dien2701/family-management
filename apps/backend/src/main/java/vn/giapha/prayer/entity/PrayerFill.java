@@ -26,24 +26,34 @@ public class PrayerFill {
     @Column(name = "values_json", nullable = false)
     private String valuesJson;
 
+    /** Ghi chú riêng (DECISIONS #108), null nếu không có. */
+    @Column(length = 2000)
+    private String note;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     protected PrayerFill() {
     }
 
-    public PrayerFill(Long accountId, Long prayerId, String valuesJson, Instant now) {
+    public PrayerFill(Long accountId, Long prayerId, String valuesJson, String note, Instant now) {
         this.id = new PrayerFillId(accountId, prayerId);
         this.valuesJson = valuesJson;
+        this.note = note;
         this.updatedAt = now;
     }
 
-    public void apply(String valuesJson, Instant now) {
+    public void apply(String valuesJson, String note, Instant now) {
         this.valuesJson = valuesJson;
+        this.note = note;
         this.updatedAt = now;
     }
 
     public String getValuesJson() {
         return valuesJson;
+    }
+
+    public String getNote() {
+        return note;
     }
 }

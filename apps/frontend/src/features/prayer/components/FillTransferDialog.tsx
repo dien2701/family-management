@@ -9,6 +9,7 @@ import {
   readDeclinedSignature,
   readLocalFills,
   removeLocalFill,
+  splitLocalFill,
   writeDeclinedSignature,
 } from '../localFill'
 import { prayerStrings } from '../strings'
@@ -37,9 +38,10 @@ export function FillTransferDialog() {
   const transfer = async () => {
     setError(null)
     let failed = false
-    for (const [id, values] of Object.entries(fills)) {
+    for (const [id, raw] of Object.entries(fills)) {
+      const { values, note } = splitLocalFill(raw)
       try {
-        await save.mutateAsync({ id: Number(id), values })
+        await save.mutateAsync({ id: Number(id), values, note: note || null })
         removeLocalFill(Number(id))
       } catch (e) {
         // Bài đã bị xóa thì bỏ qua bản trên máy; lỗi khác giữ lại để thử lại

@@ -11,7 +11,7 @@ import type { Prayer } from '@/types/api'
 import { applyApiError } from '@/utils/formErrors'
 import { useCreatePrayer, useUpdatePrayer } from '../hooks'
 import { PRAYER_FORM_FIELDS, prayerFormSchema, type PrayerFormValues } from '../schemas'
-import { extractSlots } from '../slots'
+import { DATE_SLOTS, MAX_NOTES, extractSlots } from '../slots'
 import { prayerStrings } from '../strings'
 
 const s = prayerStrings.form
@@ -45,11 +45,16 @@ function PrayerForm({ prayer, onClose, onSaved }: Omit<PrayerFormDialogProps, 'o
     formState: { errors, isSubmitting },
   } = useForm<PrayerFormValues>({
     resolver: zodResolver(prayerFormSchema),
-    defaultValues: { title: prayer?.title ?? '', content: prayer?.content ?? '' },
+    defaultValues: {
+      title: prayer?.title ?? '',
+      content: prayer?.content ?? '',
+      notes: prayer?.notes ?? '',
+    },
   })
   const slots = extractSlots(watch('content'))
 
-  const submit = handleSubmit(async (values) => {
+  const submit = handleSubmit(async (form) => {
+    const values = { ...form, notes: form.notes.trim() ? form.notes : null }
     try {
       const saved = prayer
         ? await update.mutateAsync({ id: prayer.id, input: values })
@@ -73,6 +78,10 @@ function PrayerForm({ prayer, onClose, onSaved }: Omit<PrayerFormDialogProps, 'o
         <Textarea rows={10} maxLength={20000} {...register('content')} />
       </FormField>
 
+      <FormField label={s.notes} hint={s.notesHint} error={errors.notes?.message}>
+        <Textarea rows={5} maxLength={MAX_NOTES} {...register('notes')} />
+      </FormField>
+
       <section aria-label={s.slotsTitle} className="rounded-field bg-surface-muted p-3">
         <h3 className="text-sm font-semibold text-text-muted">{s.slotsTitle}</h3>
         {slots.length === 0 ? (
@@ -85,6 +94,9 @@ function PrayerForm({ prayer, onClose, onSaved }: Omit<PrayerFormDialogProps, 'o
                 className="rounded-full bg-secondary px-3 py-1 text-sm font-medium text-secondary-fg"
               >
                 {name}
+                {(DATE_SLOTS as readonly string[]).includes(name) && (
+                  <span className="font-normal"> ({s.autoSlot})</span>
+                )}
               </li>
             ))}
           </ul>

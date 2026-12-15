@@ -2,6 +2,16 @@
 // map `prayerId` → { tên ô → giá trị }. Mọi đọc/ghi bọc try/catch vì localStorage có thể bị chặn.
 export type FillValues = Record<string, string>
 export type LocalFills = Record<string, FillValues>
+export type LocalFill = { values: FillValues; note: string }
+
+// Ghi chú riêng (DECISIONS #108) nằm chung mục của bài dưới khóa này; tên ô không có ngoặc nhọn nên không trùng.
+const NOTE_KEY = '{note}'
+
+/** Tách ghi chú khỏi các ô của một mục trên máy. */
+export function splitLocalFill(raw: FillValues): LocalFill {
+  const { [NOTE_KEY]: note = '', ...values } = raw
+  return { values, note }
+}
 
 const KEY = 'tocpha.prayerFills'
 const DECLINED_KEY = 'tocpha.prayerFillsDeclined'
@@ -33,15 +43,16 @@ function writeLocalFills(fills: LocalFills) {
   }
 }
 
-export function readLocalFill(prayerId: number): FillValues {
-  return readLocalFills()[String(prayerId)] ?? {}
+export function readLocalFill(prayerId: number): LocalFill {
+  return splitLocalFill(readLocalFills()[String(prayerId)] ?? {})
 }
 
-/** Không có giá trị nào thì xóa hẳn mục của bài đó. */
-export function saveLocalFill(prayerId: number, values: FillValues) {
+/** Không có giá trị và ghi chú nào thì xóa hẳn mục của bài đó. */
+export function saveLocalFill(prayerId: number, values: FillValues, note: string) {
   const fills = readLocalFills()
-  if (Object.keys(values).length === 0) delete fills[String(prayerId)]
-  else fills[String(prayerId)] = values
+  const entry = note ? { ...values, [NOTE_KEY]: note } : values
+  if (Object.keys(entry).length === 0) delete fills[String(prayerId)]
+  else fills[String(prayerId)] = entry
   writeLocalFills(fills)
 }
 

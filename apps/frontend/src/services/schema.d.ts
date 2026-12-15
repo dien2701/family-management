@@ -2572,13 +2572,16 @@ export interface components {
         };
         /**
          * @description Bài khấn. `content` là văn bản thường, giữ nguyên xuống dòng; ô trống viết dạng `{Tên ô}`
-         *     (cùng tên xuất hiện nhiều lần là một ô).
+         *     (cùng tên xuất hiện nhiều lần là một ô). `**chữ đậm**` và `_chữ nghiêng_` là định dạng hiển thị.
+         *     Ô `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` do giao diện tự điền theo ngày cúng (DECISIONS #108).
          */
         Prayer: {
             /** Format: int64 */
             id: number;
             title: string;
             content: string;
+            /** @description Khối "Lưu ý" do Admin soạn, cùng định dạng với `content`; `null` nếu không có */
+            notes?: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -2589,13 +2592,17 @@ export interface components {
             title: string;
             /** @description Tối đa 30 ô `{Tên ô}` khác nhau, tên ô 1–50 ký tự */
             content: string;
+            /** @description Khối "Lưu ý"; bỏ trống hoặc `null` là không có */
+            notes?: string | null;
         };
-        /** @description Thông tin cá nhân người dùng đã điền cho một bài, theo tên ô. */
+        /** @description Thông tin cá nhân người dùng đã điền cho một bài, theo tên ô, kèm ghi chú riêng. */
         PrayerFill: {
             /** @description Tên ô → giá trị (≤ 500 ký tự mỗi giá trị, tối đa 30 ô) */
             values: {
                 [key: string]: string;
             };
+            /** @description Ghi chú riêng của người dùng cho bài này (DECISIONS */
+            note?: string | null;
         };
         /**
          * @description Sự kiện chung. `calendar` là lịch người nhập dùng để tính ngày. `year = null` nghĩa là lặp hằng năm

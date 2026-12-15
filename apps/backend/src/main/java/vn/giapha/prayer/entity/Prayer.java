@@ -24,6 +24,9 @@ public class Prayer {
     @Column(nullable = false)
     private String content;
 
+    /** Khối "Lưu ý" (DECISIONS #108), null nếu không có. */
+    private String notes;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -39,9 +42,10 @@ public class Prayer {
     }
 
     /** Thay toàn bộ nội dung (PUT thay toàn bộ). */
-    public void apply(String title, String content, Instant now) {
+    public void apply(String title, String content, String notes, Instant now) {
         this.title = title;
         this.content = content;
+        this.notes = notes;
         this.updatedAt = now;
     }
 
@@ -55,6 +59,10 @@ public class Prayer {
 
     public String getContent() {
         return content;
+    }
+
+    public String getNotes() {
+        return notes;
     }
 
     public Instant getCreatedAt() {

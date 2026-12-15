@@ -91,6 +91,7 @@
 | 52 | Cây: ảnh trong Xem cây trước khi in, dòng năm không ✝, ẩn bảng tùy chọn | Claude Code | **Opus** · medium | ✅ 2026-11-16 |
 | 53 | Cây: ô dọc hẹp hơn, tên đủ dòng, năm chưa rõ ghi ? | Claude Code | **Opus** · medium | ✅ 2026-11-16 |
 | 54 | Hỏi "Tôi là ai" ngay sau khi đăng ký, ô không nhắc lại | Claude Code | **Opus** · high | ✅ 2026-11-30 |
+| 55 | Bài khấn: định dạng, ngày âm tự điền, Lưu ý, ghi chú riêng, nhập 16 bài mẫu | Claude Code | **Opus** · high | ✅ 2026-12-15 |
 
 ## ▶️ Đợt tiếp theo: chưa có (GĐ F đã xong)
 
@@ -1370,3 +1371,19 @@ File chính: `db/migration/V25__identity_prompt_dismissed.sql`, `auth/{entity/Us
 `features/link/components/{IdentityPromptDialog,IdentitySearch}.tsx`, `features/link/{api,hooks,strings}.ts`, `features/link/pages/MyIdentityPage.tsx`, `layout/AppShell.tsx`.
 
 🧪 Test tay: đăng ký tài khoản mới → vào app thấy hộp thoại; "Chưa có trong danh sách" → hiện lời nhắc, tải lại trang thì hỏi lại; tích "Không nhắc lại" + "Để sau" → tải lại không hỏi nữa (cả máy khác); chọn "Đây là tôi" → gửi yêu cầu, không hỏi nữa khi đang chờ duyệt.
+
+### Đợt 55 - Bài khấn: định dạng, ngày âm tự điền, Lưu ý, ghi chú riêng, nhập 16 bài mẫu ✅ 2026-12-15
+DECISIONS #90, #108 · `shared/api/openapi.yaml` · `Bài văn khấn mẫu .docx`
+
+- [x] **Hợp đồng**: `Prayer.notes`, `PrayerRequest.notes` (≤ 10.000), `PrayerFill.note` (≤ 2.000); `npm run gen:api`. ✅ 2026-12-15
+- [x] **BE**: V26 thêm `prayer.notes`, `prayer_fill.note`; entity, DTO, `PrayerService` (chuỗi trắng lưu `null`). V27 nhập 16 bài từ file mẫu. ✅ 2026-12-15
+- [x] **FE hiển thị**: `PrayerText` áp `**đậm**`/`_nghiêng_`, chữ đã điền và ngày âm in nghiêng màu nhấn (cả Đọc chữ to). ✅ 2026-12-15
+- [x] **FE ngày âm**: ô "Ngày cúng" (`DualDateInput`, mặc định hôm nay âm lịch) điền `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` ("Bính Ngọ (2026)"), không lưu. ✅ 2026-12-15
+- [x] **FE Lưu ý + ghi chú**: form Admin có ô Lưu ý; trang chi tiết có thẻ Lưu ý và thẻ "Ghi chú của bạn" (lưu server hoặc trên máy, chuyển vào tài khoản cùng thông tin đã điền). ✅ 2026-12-15
+
+**✅ Đã làm:** như checklist. Tên năm can chi thêm `lunarYearName` ở `utils/lunar/format.ts`. Khách lưu ghi chú trong cùng mục `localStorage` dưới khóa `{note}`.
+File chính: `db/migration/V26__prayer_notes.sql`, `V27__prayer_seed.sql`, `prayer/{entity/Prayer,entity/PrayerFill,dto/*,service/PrayerService}.java`,
+`features/prayer/{slots,localFill,api,hooks,schemas,strings}.ts`, `features/prayer/components/{PrayerText,ReaderMode,PrayerFormDialog,FillTransferDialog}.tsx`, `features/prayer/pages/PrayerDetailPage.tsx`.
+Việc nên làm thêm: Lưu ý bài 5 giữ nguyên văn câu xưng "anh" của file mẫu, Admin có thể sửa lại. Bài 13 dùng chung ô `{Người được giỗ}` cho "Chính ngày giỗ của" và "kính mời hương linh".
+
+🧪 Test tay: chạy BE (Flyway V26, V27) → `/bai-khan` có 16 bài; mở "Văn khấn gia tiên ngày giỗ": ô Ngày cúng là hôm nay âm lịch, bài hiện "ngày … tháng … năm Bính Ngọ (2026)" in nghiêng màu nhấn; đổi ngày cúng → bài đổi theo, tải lại về hôm nay; điền Tín chủ → chữ nghiêng màu nhấn; "Nam mô…" in đậm, "(Vái 3 vái)" in nghiêng; thẻ Lưu ý hiện dưới bài; ghi chú riêng lưu được (khách: tải lại vẫn còn; đăng nhập → hỏi chuyển vào tài khoản); Admin sửa bài thấy ô Lưu ý, ô ngày âm ghi "(tự điền)".

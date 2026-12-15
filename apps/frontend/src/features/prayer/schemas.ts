@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { slotError } from './slots'
+import { MAX_NOTES, slotError } from './slots'
 import { prayerStrings } from './strings'
 
 const s = prayerStrings.form
@@ -14,8 +14,9 @@ export const prayerFormSchema = z.object({
       const error = slotError(value)
       if (error) ctx.addIssue({ code: 'custom', message: error })
     }),
+  notes: z.string().max(MAX_NOTES, s.notesMax),
 })
 
 export type PrayerFormValues = z.infer<typeof prayerFormSchema>
 
-export const PRAYER_FORM_FIELDS = ['title', 'content'] as const
+export const PRAYER_FORM_FIELDS = ['title', 'content', 'notes'] as const

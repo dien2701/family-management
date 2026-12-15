@@ -65,8 +65,7 @@ export function useSavePrayerFill() {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { successMessage: 'Đã lưu thông tin điền.' },
-    mutationFn: ({ id, values }: { id: number; values: PrayerFill['values'] }) =>
-      prayerApi.saveFill(id, values),
+    mutationFn: ({ id, ...body }: PrayerFill & { id: number }) => prayerApi.saveFill(id, body),
     onSuccess: (data, { id }) => queryClient.setQueryData([...PRAYER_KEY, 'fill', id], data),
   })
 }

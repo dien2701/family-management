@@ -574,6 +574,16 @@
     - Nội dung: ô tìm thành viên + nút "Đây là tôi" (gửi yêu cầu như trang Tôi là ai, **vẫn cần Quản trị viên duyệt**), nút "Chưa có trong danh sách" (đóng và nhắc nhờ Quản trị viên/Trưởng chi thêm vào gia phả), nút "Để sau", ô tích "Không nhắc lại câu hỏi này".
     - Ô tích áp dụng cho cả hai nút (và nút đóng). Lưu trên server: cột `user_account.identity_prompt_dismissed` (V25), `MeResponse.identityPromptDismissed`, `POST /api/me/identity-prompt/dismiss`. Không có nút bật lại; trang Thêm > Tôi là ai vẫn dùng được bất cứ lúc nào.
 
+## AG. Bài khấn: định dạng, ngày âm tự điền, Lưu ý, ghi chú riêng (chốt 2026-12-15, hỏi đáp với người dùng)
+108. **Bài khấn theo mẫu "Bài văn khấn mẫu .docx"** (bổ sung #90)
+    → **Chốt:**
+    - Chữ người dùng điền vào ô và ngày âm tự điền hiện **in nghiêng, đậm vừa, màu `--color-accent-text`**, cả ở chế độ Đọc chữ to; ô chưa điền vẫn là "........" màu phụ.
+    - Nội dung và Lưu ý nhận định dạng đơn giản: `**chữ đậm**`, `_chữ nghiêng_` (trong một dòng). Hiển thị bằng `features/prayer/components/PrayerText.tsx`, tách đoạn bằng hàm thuần `toPieces` ở `slots.ts`.
+    - Ô tên cố định `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` tự điền theo ô **"Ngày cúng"** (ô nhập Âm/Dương, mặc định hôm nay theo âm lịch). Ngày ≤ 10 ghi "mùng N", tháng nhuận ghi "N nhuận", năm ghi can chi kèm số: "Bính Ngọ (2026)". Ngày cúng **không lưu**, mở lại là hôm nay; ba ô này không có ô gõ và không lưu vào `values`. Ô khác như `{Ngày mất}` vẫn do người dùng gõ.
+    - Khối **Lưu ý** do Admin soạn (`prayer.notes`, ≤ 10.000 ký tự, không bắt buộc), mọi người xem, hiện dưới bài khấn (không hiện ở Đọc chữ to).
+    - **Ghi chú riêng** mỗi người (`prayer_fill.note`, ≤ 2.000 ký tự), thẻ cuối trang, có nút Lưu riêng nhưng lưu chung với thông tin đã điền (cùng quy tắc #90: tài khoản đã duyệt lưu server chỉ chính chủ, khách lưu trên máy dưới khóa `{note}` trong mục của bài, chuyển vào tài khoản khi đăng nhập). Không gửi lên AI.
+    - Nhập sẵn 16 bài từ file mẫu bằng Flyway V27 (chỉ chèn khi chưa có bài cùng tiêu đề); mục 8 "Chuẩn bị lễ cúng giao thừa" gộp vào Lưu ý của hai bài giao thừa (lễ vật theo cột ngoài trời / trong nhà + trình tự). Bảng "Trình tự đi lễ chùa" và lưu ý đi lễ chùa gắn vào Lưu ý của bài 1–4. Câu chữ giữ nguyên văn (kể cả "dòng họ Nguyễn Nhân", "họ Nguyễn, họ Dương" ở bài rằm, mùng 1); tiêu đề đổi từ chữ in hoa sang chữ thường.
+
 ## Việc còn chờ
 - Nhà cung cấp email OTP chính thức.
 - Chính sách bảo mật: bản nháp cần người có trách nhiệm pháp lý duyệt. Cần cập nhật khi duyệt: Trợ lý AI nay mở cho khách (#91) và giọng nói do trình duyệt xử lý (#92).

@@ -83,7 +83,7 @@ public class PrayerService {
         String title = cleanTitle(input);
         validateSlots(input.content());
         Prayer prayer = new Prayer(Instant.now(clock));
-        prayer.apply(title, input.content(), Instant.now(clock));
+        prayer.apply(title, input.content(), blankToNull(input.notes()), Instant.now(clock));
         prayers.save(prayer);
         PrayerResponse response = mapper.toResponse(prayer);
         audit.write(actorId, "CREATE", TARGET_TYPE, prayer.getId(), null, response);
@@ -97,7 +97,7 @@ public class PrayerService {
         String title = cleanTitle(input);
         validateSlots(input.content());
         PrayerResponse before = mapper.toResponse(prayer);
-        prayer.apply(title, input.content(), Instant.now(clock));
+        prayer.apply(title, input.content(), blankToNull(input.notes()), Instant.now(clock));
         PrayerResponse after = mapper.toResponse(prayer);
         audit.write(actorId, "UPDATE", TARGET_TYPE, id, before, after);
         return after;
@@ -117,8 +117,8 @@ public class PrayerService {
     public PrayerFillBody getFill(Long accountId, Long prayerId) {
         requireExists(prayerId);
         return fills.findById(new PrayerFillId(accountId, prayerId))
-                .map(f -> new PrayerFillBody(readValues(f.getValuesJson())))
-                .orElseGet(() -> new PrayerFillBody(Map.of()));
+                .map(f -> new PrayerFillBody(readValues(f.getValuesJson()), f.getNote()))
+                .orElseGet(() -> new PrayerFillBody(Map.of(), null));
     }
 
     @Transactional
@@ -129,18 +129,24 @@ public class PrayerService {
         Map<String, String> values = new LinkedHashMap<>();
         body.values().forEach((k, v) -> values.put(k, v == null ? "" : v));
         String valuesJson = json.writeValueAsString(values);
+        String note = blankToNull(body.note());
         Instant now = Instant.now(clock);
         PrayerFill fill = fills.findById(new PrayerFillId(accountId, prayerId)).orElse(null);
         if (fill == null) {
-            fills.save(new PrayerFill(accountId, prayerId, valuesJson, now));
+            fills.save(new PrayerFill(accountId, prayerId, valuesJson, note, now));
         } else {
-            fill.apply(valuesJson, now);
+            fill.apply(valuesJson, note, now);
         }
-        return new PrayerFillBody(values);
+        return new PrayerFillBody(values, note);
     }
 
     private Map<String, String> readValues(String valuesJson) {
         return json.readValue(valuesJson, VALUES_TYPE);
+    }
+
+    /** Chuỗi rỗng hoặc chỉ khoảng trắng coi như không có; còn lại giữ nguyên văn (kể cả xuống dòng). */
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text;
     }
 
     private static String cleanTitle(PrayerInput input) {

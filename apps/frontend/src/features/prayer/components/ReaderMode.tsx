@@ -1,15 +1,15 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { prayerStrings } from '../strings'
 
-type ReaderModeProps = { title: string; text: string; onClose: () => void }
+type ReaderModeProps = { title: string; children: ReactNode; onClose: () => void }
 
 /**
  * Đọc bài toàn màn hình, chữ lớn (DECISIONS #90). Giữ màn hình sáng bằng Wake Lock nếu trình duyệt hỗ trợ.
  * Dùng <dialog> gốc để có sẵn khóa focus và đóng bằng Esc; chỉ dựng khi đang mở.
  */
-export function ReaderMode({ title, text, onClose }: ReaderModeProps) {
+export function ReaderMode({ title, children, onClose }: ReaderModeProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -70,7 +70,7 @@ export function ReaderMode({ title, text, onClose }: ReaderModeProps) {
             {prayerStrings.detail.readerClose}
           </Button>
         </div>
-        <p className="text-2xl leading-loose whitespace-pre-wrap md:text-3xl md:leading-loose">{text}</p>
+        <div className="text-2xl leading-loose md:text-3xl md:leading-loose">{children}</div>
       </div>
     </dialog>
   )

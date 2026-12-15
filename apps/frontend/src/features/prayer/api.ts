@@ -8,6 +8,5 @@ export const prayerApi = {
   update: (id: number, input: PrayerRequest) => api.put<Prayer>(`/prayers/${id}`, input),
   remove: (id: number) => api.delete<void>(`/prayers/${id}`),
   getFill: (id: number) => api.get<PrayerFill>(`/prayers/${id}/fill`),
-  saveFill: (id: number, values: PrayerFill['values']) =>
-    api.put<PrayerFill>(`/prayers/${id}/fill`, { values }),
+  saveFill: (id: number, body: PrayerFill) => api.put<PrayerFill>(`/prayers/${id}/fill`, body),
 }
