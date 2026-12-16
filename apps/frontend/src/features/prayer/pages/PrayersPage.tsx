@@ -38,7 +38,8 @@ export function PrayersPage() {
   const [creating, setCreating] = useState(false)
   const { data, isPending, isError } = usePrayers()
 
-  const q = params.get('q') ?? ''
+  // Ô tìm giữ state riêng: gán value từ URL (cập nhật trễ) làm vỡ bộ gõ tiếng Việt (dd → dđ)
+  const [q, setQ] = useState(() => params.get('q') ?? '')
   const sortParam = params.get('sort')
   const sort: Sort = SORTS.includes(sortParam as Sort) ? (sortParam as Sort) : 'az'
 
@@ -76,7 +77,10 @@ export function PrayersPage() {
             type="search"
             value={q}
             autoComplete="off"
-            onChange={(e) => setParam('q', e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value)
+              setParam('q', e.target.value)
+            }}
           />
         </FormField>
         <FormField label={s.sortLabel}>
