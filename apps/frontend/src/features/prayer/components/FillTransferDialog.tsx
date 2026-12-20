@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { isApproved } from '@/features/auth/routing'
 import { useAuth } from '@/hooks/useAuth'
-import { ApiError } from '@/services/client'
-import { useSavePrayerFill } from '../hooks'
+import { useTransferPrayerFills } from '../hooks'
 import {
-  fillsSignature,
+  clearLocalValues,
+  localSignature,
   readDeclinedSignature,
-  readLocalFills,
-  removeLocalFill,
-  splitLocalFill,
+  readLocalNotes,
+  readLocalValues,
+  removeLocalNote,
   writeDeclinedSignature,
 } from '../localFill'
 import { prayerStrings } from '../strings'
@@ -18,39 +18,38 @@ const s = prayerStrings.transfer
 
 /**
  * Hỏi chuyển thông tin đã điền trên máy vào tài khoản khi người dùng đã duyệt đăng nhập mà máy còn dữ liệu
- * (DECISIONS #90). Từ chối thì nhớ chữ ký của dữ liệu trên máy: chỉ hỏi lại khi dữ liệu đó thay đổi.
+ * (DECISIONS #90, #110): bộ giá trị chung đè lên server, ghi chú theo từng bài. Từ chối thì nhớ chữ ký của dữ liệu
+ * trên máy: chỉ hỏi lại khi dữ liệu đó thay đổi.
  */
 export function FillTransferDialog() {
   const { user } = useAuth()
-  const save = useSavePrayerFill()
+  const transfer = useTransferPrayerFills()
   const [handled, setHandled] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const fills = isApproved(user) && !handled ? readLocalFills() : {}
+  const active = isApproved(user) && !handled
+  const values = active ? readLocalValues() : {}
+  const notes = active ? readLocalNotes() : {}
+  const signature = localSignature(values, notes)
   const open =
-    Object.keys(fills).length > 0 && fillsSignature(fills) !== readDeclinedSignature()
+    Object.keys(values).length + Object.keys(notes).length > 0 && signature !== readDeclinedSignature()
 
   const decline = () => {
-    writeDeclinedSignature(fillsSignature(fills))
+    writeDeclinedSignature(signature)
     setHandled(true)
   }
 
-  const transfer = async () => {
+  const confirm = async () => {
     setError(null)
-    let failed = false
-    for (const [id, raw] of Object.entries(fills)) {
-      const { values, note } = splitLocalFill(raw)
-      try {
-        await save.mutateAsync({ id: Number(id), values, note: note || null })
-        removeLocalFill(Number(id))
-      } catch (e) {
-        // Bài đã bị xóa thì bỏ qua bản trên máy; lỗi khác giữ lại để thử lại
-        if (e instanceof ApiError && e.status === 404) removeLocalFill(Number(id))
-        else failed = true
-      }
+    try {
+      await transfer.mutateAsync({ values, notes })
+      clearLocalValues()
+      Object.keys(notes).forEach((id) => removeLocalNote(Number(id)))
+      setHandled(true)
+    } catch {
+      // Giữ bản trên máy để thử lại; gửi lại không sao vì mỗi lần đều ghi đè cùng giá trị
+      setError(s.failed)
     }
-    if (failed) setError(s.failed)
-    else setHandled(true)
   }
 
   return (
@@ -60,9 +59,9 @@ export function FillTransferDialog() {
       description={s.body}
       confirmLabel={s.confirm}
       cancelLabel={s.cancel}
-      loading={save.isPending}
+      loading={transfer.isPending}
       error={error}
-      onConfirm={() => void transfer()}
+      onConfirm={() => void confirm()}
       onCancel={decline}
     />
   )

@@ -18,7 +18,6 @@ import { SectionCard } from '@/components/shared/SectionCard'
 import { StickyActions } from '@/components/shared/StickyActions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { isAdmin, isApproved } from '@/features/auth/routing'
 import { useAuth } from '@/hooks/useAuth'
 import { ApiError } from '@/services/client'
@@ -28,16 +27,17 @@ import { FontSizeControl } from '../components/FontSizeControl'
 import { PrayerFormDialog } from '../components/PrayerFormDialog'
 import { PrayerText } from '../components/PrayerText'
 import { ReaderMode } from '../components/ReaderMode'
+import { RichTextEditor } from '../components/RichTextEditor'
 import { useFontScale } from '../fontScale'
 import { useDeletePrayer, usePrayer, usePrayerFill, useSavePrayerFill } from '../hooks'
-import { readLocalFill, saveLocalFill, type FillValues, type LocalFill } from '../localFill'
 import {
-  DATE_SLOTS,
-  MAX_NOTE,
-  MAX_VALUE,
-  lunarDateValues,
-  userSlots,
-} from '../slots'
+  readLocalNote,
+  readLocalValues,
+  saveLocalNote,
+  saveLocalValues,
+  type FillValues,
+} from '../localFill'
+import { MAX_NOTE, MAX_VALUE, lunarDateValues, userSlots } from '../slots'
 import { prayerStrings } from '../strings'
 
 const s = prayerStrings.detail
@@ -131,7 +131,7 @@ export function PrayerDetailPage() {
           initial={
             approved
               ? { values: fill.data?.values ?? {}, note: fill.data?.note ?? '' }
-              : readLocalFill(data.id)
+              : { values: readLocalValues(), note: readLocalNote(data.id) }
           }
           approved={approved}
           loggedIn={user !== null}
@@ -163,13 +163,14 @@ export function PrayerDetailPage() {
 
 type FillPanelProps = {
   prayer: Prayer
-  initial: LocalFill
+  /** Bộ giá trị chung mọi bài và ghi chú (HTML) của bài này. */
+  initial: { values: FillValues; note: string }
   approved: boolean
   loggedIn: boolean
   fillFailed: boolean
 }
 
-type SaveStatus = { at: 'info' | 'note'; result: 'saved' | 'failed' } | null
+type SaveStatus = { at: 'info' | 'note'; result: 'saved' | 'failed' | 'tooLong' } | null
 
 function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPanelProps) {
   const save = useSavePrayerFill()
@@ -181,7 +182,7 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
   const font = useFontScale()
   const [status, setStatus] = useState<SaveStatus>(null)
 
-  const slots = useMemo(() => userSlots(prayer.content), [prayer.content])
+  const slots = useMemo(() => userSlots(prayer.content, prayer.notes), [prayer.content, prayer.notes])
   const shown = useMemo(() => ({ ...draft, ...today }), [draft, today])
 
   const change = (name: string, value: string) => {
@@ -190,21 +191,22 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
   }
 
   const submit = async (at: 'info' | 'note') => {
-    // Ô để trống thì không lưu; ô của bài cũ (đã bị Admin đổi tên) vẫn giữ để không mất thông tin.
-    // Ô ngày âm không bao giờ lưu.
-    const values = Object.fromEntries(
-      Object.entries(draft)
-        .map(([k, v]) => [k, v.trim()] as const)
-        .filter(([k, v]) => v !== '' && !(DATE_SLOTS as readonly string[]).includes(k)),
-    )
-    const cleanNote = note.trim() ? note : ''
+    if (note.length > MAX_NOTE) {
+      setStatus({ at, result: 'tooLong' })
+      return
+    }
+    // Giá trị dùng chung mọi bài (DECISIONS #110): gửi mọi ô của bài này, ô để trống là xóa khỏi bộ chung.
+    // Ô ngày âm không bao giờ lưu (userSlots đã bỏ).
+    const values = Object.fromEntries(slots.map((name) => [name, draft[name]?.trim() ?? '']))
     if (!approved) {
-      saveLocalFill(prayer.id, values, cleanNote)
+      saveLocalValues(slots, draft)
+      saveLocalNote(prayer.id, note)
       setStatus({ at, result: 'saved' })
       return
     }
     try {
-      await save.mutateAsync({ id: prayer.id, values, note: cleanNote || null })
+      // Ghi chú rỗng là xóa ghi chú của bài
+      await save.mutateAsync({ id: prayer.id, values, note })
       setStatus({ at, result: 'saved' })
     } catch {
       setStatus({ at, result: 'failed' })
@@ -216,7 +218,7 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
     (status.result === 'saved' ? (
       <Alert variant="success">{s.saved}</Alert>
     ) : (
-      <Alert>{s.saveFailed}</Alert>
+      <Alert>{status.result === 'tooLong' ? s.noteTooLong : s.saveFailed}</Alert>
     ))
 
   const storageHint = (
@@ -291,7 +293,10 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
 
       {prayer.notes && (
         <SectionCard title={s.notes} icon={Info}>
-          <PrayerText content={prayer.notes} variant="notes" />
+          {/* Một khung nhẹ bao cả khối Lưu ý; bên trong hiện đúng như Admin soạn (DECISIONS #110) */}
+          <div className="rounded-field border border-border bg-surface-muted p-4 text-lg">
+            <PrayerText content={prayer.notes} values={shown} scale={font.scale} />
+          </div>
         </SectionCard>
       )}
 
@@ -305,12 +310,11 @@ function FillPanel({ prayer, initial, approved, loggedIn, fillFailed }: FillPane
           className="flex flex-col gap-4"
         >
           <FormField label={s.myNoteLabel} hint={<>{s.myNoteHint} {storageHint}</>}>
-            <Textarea
-              rows={4}
-              value={note}
-              maxLength={MAX_NOTE}
-              onChange={(e) => {
-                setNote(e.target.value)
+            <RichTextEditor
+              value={initial.note}
+              label={s.myNoteLabel}
+              onChange={(html) => {
+                setNote(html)
                 setStatus(null)
               }}
             />

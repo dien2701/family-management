@@ -28,13 +28,16 @@ import vn.giapha.prayer.dto.PrayerSummaryResponse;
 import vn.giapha.prayer.entity.Prayer;
 import vn.giapha.prayer.entity.PrayerFill;
 import vn.giapha.prayer.entity.PrayerFillId;
+import vn.giapha.prayer.entity.PrayerValue;
 import vn.giapha.prayer.mapper.PrayerMapper;
 import vn.giapha.prayer.repository.PrayerFillRepository;
 import vn.giapha.prayer.repository.PrayerRepository;
+import vn.giapha.prayer.repository.PrayerValueRepository;
 
 /**
- * Bài khấn (DECISIONS #90). Admin thêm, sửa, xóa; ai cũng xem. Thông tin đã điền chỉ chính chủ đọc/ghi: tài khoản
- * lấy từ token, không bao giờ từ body, và không có API đọc của người khác (Admin cũng vậy).
+ * Bài khấn (DECISIONS #90, #110). Admin thêm, sửa, xóa; ai cũng xem. Nội dung, Lưu ý, ghi chú riêng là HTML, lọc
+ * bằng {@link PrayerHtml} trước khi lưu. Giá trị các ô dùng chung mọi bài, ghi chú theo từng bài. Thông tin đã điền
+ * chỉ chính chủ đọc/ghi: tài khoản lấy từ token, không bao giờ từ body, và không có API đọc của người khác.
  */
 @Service
 public class PrayerService {
@@ -50,16 +53,18 @@ public class PrayerService {
 
     private final PrayerRepository prayers;
     private final PrayerFillRepository fills;
+    private final PrayerValueRepository values;
     private final PrayerMapper mapper;
     private final AuthFacade auth;
     private final AuditLogWriter audit;
     private final JsonMapper json;
     private final Clock clock;
 
-    PrayerService(PrayerRepository prayers, PrayerFillRepository fills, PrayerMapper mapper, AuthFacade auth,
-            AuditLogWriter audit, JsonMapper json, Clock clock) {
+    PrayerService(PrayerRepository prayers, PrayerFillRepository fills, PrayerValueRepository values,
+            PrayerMapper mapper, AuthFacade auth, AuditLogWriter audit, JsonMapper json, Clock clock) {
         this.prayers = prayers;
         this.fills = fills;
+        this.values = values;
         this.mapper = mapper;
         this.auth = auth;
         this.audit = audit;
@@ -81,9 +86,11 @@ public class PrayerService {
     public PrayerResponse create(Long actorId, PrayerInput input) {
         requireAdmin(actorId);
         String title = cleanTitle(input);
-        validateSlots(input.content());
+        String content = cleanContent(input.content());
+        String notes = cleanOptional(input.notes());
+        validateSlots(content, notes);
         Prayer prayer = new Prayer(Instant.now(clock));
-        prayer.apply(title, input.content(), blankToNull(input.notes()), Instant.now(clock));
+        prayer.apply(title, content, notes, Instant.now(clock));
         prayers.save(prayer);
         PrayerResponse response = mapper.toResponse(prayer);
         audit.write(actorId, "CREATE", TARGET_TYPE, prayer.getId(), null, response);
@@ -95,9 +102,11 @@ public class PrayerService {
         requireAdmin(actorId);
         Prayer prayer = find(id);
         String title = cleanTitle(input);
-        validateSlots(input.content());
+        String content = cleanContent(input.content());
+        String notes = cleanOptional(input.notes());
+        validateSlots(content, notes);
         PrayerResponse before = mapper.toResponse(prayer);
-        prayer.apply(title, input.content(), blankToNull(input.notes()), Instant.now(clock));
+        prayer.apply(title, content, notes, Instant.now(clock));
         PrayerResponse after = mapper.toResponse(prayer);
         audit.write(actorId, "UPDATE", TARGET_TYPE, id, before, after);
         return after;
@@ -116,53 +125,104 @@ public class PrayerService {
     @Transactional(readOnly = true)
     public PrayerFillBody getFill(Long accountId, Long prayerId) {
         requireExists(prayerId);
-        return fills.findById(new PrayerFillId(accountId, prayerId))
-                .map(f -> new PrayerFillBody(readValues(f.getValuesJson()), f.getNote()))
-                .orElseGet(() -> new PrayerFillBody(Map.of(), null));
+        return new PrayerFillBody(readValues(accountId), readNote(accountId, prayerId));
     }
 
+    /**
+     * Đặt hoặc xóa (giá trị rỗng) các ô có trong bài này ở bộ giá trị chung; ô không có trong bài bị bỏ qua, ô khác
+     * của bộ chung giữ nguyên. Ghi chú riêng: null là giữ nguyên, không có chữ là xóa.
+     */
     @Transactional
     public PrayerFillBody saveFill(Long accountId, Long prayerId, PrayerFillBody body) {
-        requireExists(prayerId);
+        Prayer prayer = find(prayerId);
         validateValues(body.values());
-        // Giá trị null coi như rỗng, giữ nguyên thứ tự ô
-        Map<String, String> values = new LinkedHashMap<>();
-        body.values().forEach((k, v) -> values.put(k, v == null ? "" : v));
-        String valuesJson = json.writeValueAsString(values);
-        String note = blankToNull(body.note());
         Instant now = Instant.now(clock);
-        PrayerFill fill = fills.findById(new PrayerFillId(accountId, prayerId)).orElse(null);
-        if (fill == null) {
-            fills.save(new PrayerFill(accountId, prayerId, valuesJson, note, now));
-        } else {
-            fill.apply(valuesJson, note, now);
+
+        Set<String> slots = slotsOf(prayer.getContent(), prayer.getNotes());
+        Map<String, String> merged = readValues(accountId);
+        body.values().forEach((name, value) -> {
+            if (!slots.contains(name)) {
+                return;
+            }
+            if (value == null || value.isBlank()) {
+                merged.remove(name);
+            } else {
+                merged.put(name, value);
+            }
+        });
+        String valuesJson = json.writeValueAsString(merged);
+        values.findById(accountId).ifPresentOrElse(
+                v -> v.apply(valuesJson, now),
+                () -> values.save(new PrayerValue(accountId, valuesJson, now)));
+
+        if (body.note() != null) {
+            String note = cleanOptional(body.note());
+            PrayerFillId id = new PrayerFillId(accountId, prayerId);
+            PrayerFill fill = fills.findById(id).orElse(null);
+            if (note == null) {
+                if (fill != null) {
+                    fills.delete(fill);
+                }
+            } else if (fill == null) {
+                fills.save(new PrayerFill(accountId, prayerId, note, now));
+            } else {
+                fill.apply(note, now);
+            }
         }
-        return new PrayerFillBody(values, note);
+        return new PrayerFillBody(merged, readNote(accountId, prayerId));
     }
 
-    private Map<String, String> readValues(String valuesJson) {
-        return json.readValue(valuesJson, VALUES_TYPE);
+    private LinkedHashMap<String, String> readValues(Long accountId) {
+        return values.findById(accountId)
+                .map(v -> json.readValue(v.getValuesJson(), VALUES_TYPE))
+                .orElseGet(LinkedHashMap::new);
     }
 
-    /** Chuỗi rỗng hoặc chỉ khoảng trắng coi như không có; còn lại giữ nguyên văn (kể cả xuống dòng). */
-    private static String blankToNull(String text) {
-        return text == null || text.isBlank() ? null : text;
+    private String readNote(Long accountId, Long prayerId) {
+        return fills.findById(new PrayerFillId(accountId, prayerId)).map(PrayerFill::getNote).orElse(null);
     }
 
     private static String cleanTitle(PrayerInput input) {
         return input.title().trim();
     }
 
-    /** Tên ô 1–50 ký tự (sau khi cắt khoảng trắng), tối đa 30 ô khác nhau; cùng tên là một ô. */
-    private static void validateSlots(String content) {
+    /** Nội dung đã lọc, phải còn chữ. */
+    private static String cleanContent(String html) {
+        String clean = PrayerHtml.clean(html);
+        if (!PrayerHtml.hasText(clean)) {
+            throw invalid("content", "Vui lòng nhập nội dung.");
+        }
+        return clean;
+    }
+
+    /** HTML đã lọc; không có chữ thì coi như không có (null). */
+    private static String cleanOptional(String html) {
+        if (html == null) {
+            return null;
+        }
+        String clean = PrayerHtml.clean(html);
+        return PrayerHtml.hasText(clean) ? clean : null;
+    }
+
+    /** Tên các ô trong nội dung và Lưu ý: ô phải nằm trọn trong một đoạn chữ cùng định dạng. */
+    private static Set<String> slotsOf(String content, String notes) {
         Set<String> names = new LinkedHashSet<>();
-        Matcher m = SLOT.matcher(content);
-        while (m.find()) {
-            String name = m.group(1).trim();
-            if (name.isEmpty() || name.length() > MAX_SLOT_NAME) {
-                throw invalid("content", "Tên ô trong {…} phải dài 1–50 ký tự.");
+        for (String html : notes == null ? List.of(content) : List.of(content, notes)) {
+            for (String run : PrayerHtml.textRuns(html)) {
+                Matcher m = SLOT.matcher(run);
+                while (m.find()) {
+                    names.add(m.group(1).strip());
+                }
             }
-            names.add(name);
+        }
+        return names;
+    }
+
+    /** Tên ô 1–50 ký tự (sau khi cắt khoảng trắng), nội dung và Lưu ý cộng lại tối đa 30 ô khác nhau. */
+    private static void validateSlots(String content, String notes) {
+        Set<String> names = slotsOf(content, notes);
+        if (names.stream().anyMatch(name -> name.isEmpty() || name.length() > MAX_SLOT_NAME)) {
+            throw invalid("content", "Tên ô trong {…} phải dài 1–50 ký tự.");
         }
         if (names.size() > MAX_SLOTS) {
             throw invalid("content", "Mỗi bài tối đa 30 ô trống {…} khác nhau.");
@@ -171,7 +231,7 @@ public class PrayerService {
 
     private static void validateValues(Map<String, String> values) {
         if (values.size() > MAX_SLOTS) {
-            throw invalid("values", "Tối đa 30 ô thông tin cho mỗi bài.");
+            throw invalid("values", "Tối đa 30 ô thông tin mỗi lần lưu.");
         }
         for (Map.Entry<String, String> e : values.entrySet()) {
             String name = e.getKey();

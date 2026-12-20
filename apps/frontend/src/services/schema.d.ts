@@ -1964,7 +1964,7 @@ export interface paths {
         put?: never;
         /**
          * Thêm bài khấn
-         * @description Chỉ Admin. Nội dung ≤ 20.000 ký tự, tối đa 30 ô `{Tên ô}` khác nhau, tên ô 1–50 ký tự.
+         * @description Chỉ Admin. `content`, `notes` là HTML, máy chủ lọc trước khi lưu (DECISIONS #110). Nội dung và Lưu ý cộng lại tối đa 30 ô `{Tên ô}` khác nhau, tên ô 1–50 ký tự.
          */
         post: operations["createPrayer"];
         delete?: never;
@@ -2010,12 +2010,16 @@ export interface paths {
         };
         /**
          * Thông tin tôi đã điền cho bài khấn
-         * @description Tài khoản đã duyệt. Chỉ trả của chính người gọi (Admin cũng không đọc được của người khác); chưa điền thì `values` rỗng. Không gửi lên AI. Lỗi: 404 `PRAYER_NOT_FOUND`.
+         * @description Tài khoản đã duyệt. Trả **mọi** giá trị chung của người gọi (dùng cho mọi bài, DECISIONS #110) kèm ghi chú riêng của bài này. Chỉ của chính người gọi (Admin cũng không đọc được của người khác); chưa điền thì `values` rỗng. Không gửi lên AI. Lỗi: 404 `PRAYER_NOT_FOUND`.
          */
         get: operations["getPrayerFill"];
         /**
          * Lưu thông tin tôi đã điền cho bài khấn
-         * @description Tài khoản đã duyệt. Thay toàn bộ `values` của chính người gọi (`account_id` lấy từ token). Mỗi tên ô 1–50 ký tự, mỗi giá trị ≤ 500 ký tự, tối đa 30 ô. Lỗi: 404 `PRAYER_NOT_FOUND`.
+         * @description Tài khoản đã duyệt, chỉ của chính người gọi (`account_id` lấy từ token). Trong `values`, chỉ các ô **có trong bài này**
+         *     (nội dung hoặc Lưu ý) được đặt; giá trị rỗng là xóa; ô không có trong bài bị bỏ qua; ô của bộ chung không gửi lên thì giữ nguyên.
+         *     `note` là HTML của ghi chú riêng cho bài này: `null` hoặc không gửi thì giữ nguyên, chuỗi không có chữ thì xóa.
+         *     Trả bộ giá trị chung sau khi lưu kèm ghi chú của bài. Mỗi tên ô 1–50 ký tự, mỗi giá trị ≤ 500 ký tự, tối đa 30 ô mỗi lần gửi.
+         *     Lỗi: 404 `PRAYER_NOT_FOUND`.
          */
         put: operations["savePrayerFill"];
         post?: never;
@@ -2571,16 +2575,18 @@ export interface components {
             updatedAt: string;
         };
         /**
-         * @description Bài khấn. `content` là văn bản thường, giữ nguyên xuống dòng; ô trống viết dạng `{Tên ô}`
-         *     (cùng tên xuất hiện nhiều lần là một ô). `**chữ đậm**` và `_chữ nghiêng_` là định dạng hiển thị.
-         *     Ô `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` do giao diện tự điền theo ngày cúng (DECISIONS #108).
+         * @description Bài khấn. `content` và `notes` là **HTML đã lọc** (DECISIONS #110): chỉ có thẻ đoạn, xuống dòng, đậm/nghiêng/gạch,
+         *     sub/sup, span, mark, danh sách, bảng; thuộc tính `style` chỉ còn `text-align`, `color`, `background-color`,
+         *     `font-family`, `font-size` (em), `line-height`, `margin-left` (em). Ô trống viết `{Tên ô}` liền trong phần chữ
+         *     (cùng tên là một ô, dùng chung giá trị ở mọi bài). Ô `{Ngày âm}`, `{Tháng âm}`, `{Năm âm}` do giao diện tự điền
+         *     theo hôm nay (DECISIONS #108).
          */
         Prayer: {
             /** Format: int64 */
             id: number;
             title: string;
             content: string;
-            /** @description Khối "Lưu ý" do Admin soạn, cùng định dạng với `content`; `null` nếu không có */
+            /** @description Khối "Lưu ý" do Admin soạn, HTML đã lọc như `content`; `null` nếu không có */
             notes?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -2590,18 +2596,18 @@ export interface components {
         /** @description Nội dung bài khấn khi thêm hoặc sửa (PUT thay toàn bộ). */
         PrayerRequest: {
             title: string;
-            /** @description Tối đa 30 ô `{Tên ô}` khác nhau, tên ô 1–50 ký tự */
+            /** @description HTML (độ dài tính theo HTML), phải có chữ. Máy chủ lọc thẻ và CSS không cho phép (DECISIONS */
             content: string;
-            /** @description Khối "Lưu ý"; bỏ trống hoặc `null` là không có */
+            /** @description Khối "Lưu ý" dạng HTML; không có chữ hoặc `null` là không có */
             notes?: string | null;
         };
-        /** @description Thông tin cá nhân người dùng đã điền cho một bài, theo tên ô, kèm ghi chú riêng. */
+        /** @description Thông tin cá nhân người dùng đã điền, theo tên ô, **dùng chung cho mọi bài** (DECISIONS */
         PrayerFill: {
-            /** @description Tên ô → giá trị (≤ 500 ký tự mỗi giá trị, tối đa 30 ô) */
+            /** @description Tên ô → giá trị (≤ 500 ký tự mỗi giá trị). Khi gửi: tối đa 30 ô, rỗng là xóa */
             values: {
                 [key: string]: string;
             };
-            /** @description Ghi chú riêng của người dùng cho bài này (DECISIONS */
+            /** @description Ghi chú riêng cho bài này, HTML đã lọc như `Prayer.content` nhưng không có ô (DECISIONS #108, #110); `null` nếu không có. Khi gửi: `null` là giữ nguyên */
             note?: string | null;
         };
         /**

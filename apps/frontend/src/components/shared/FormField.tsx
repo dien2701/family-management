@@ -7,10 +7,17 @@ type FormFieldProps = {
   error?: string
   hint?: ReactNode
   children: ReactElement<FieldControlProps>
+  labelClassName?: string
 }
 
 // Nhãn luôn hiện phía trên, lỗi ngay dưới trường, có dòng gợi ý (DESIGN §6)
-export function FormField({ label, error, hint, children }: FormFieldProps) {
+export function FormField({
+  label,
+  error,
+  hint,
+  children,
+  labelClassName = 'text-base font-medium',
+}: FormFieldProps) {
   const id = useId()
   const hintId = `${id}-hint`
   const errorId = `${id}-error`
@@ -18,7 +25,7 @@ export function FormField({ label, error, hint, children }: FormFieldProps) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-base font-medium">
+      <label htmlFor={id} className={labelClassName}>
         {label}
       </label>
       {cloneElement(children, {

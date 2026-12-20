@@ -92,8 +92,9 @@
 | 53 | Cây: ô dọc hẹp hơn, tên đủ dòng, năm chưa rõ ghi ? | Claude Code | **Opus** · medium | ✅ 2026-11-16 |
 | 54 | Hỏi "Tôi là ai" ngay sau khi đăng ký, ô không nhắc lại | Claude Code | **Opus** · high | ✅ 2026-11-30 |
 | 55 | Bài khấn: định dạng, ngày âm tự điền, Lưu ý, ghi chú riêng, nhập 16 bài mẫu | Claude Code | **Opus** · high | ✅ 2026-12-15 |
+| 56 | Bài khấn: ô dùng chung giữa các bài, trình soạn kiểu Word | Claude Code | **Opus** · high | ✅ 2026-12-20 |
 
-## ▶️ Đợt tiếp theo: chưa có (GĐ F đã xong)
+## ▶️ Đợt tiếp theo: chưa có (chờ người dùng giao đợt mới)
 
 ---
 
@@ -1387,3 +1388,22 @@ File chính: `db/migration/V26__prayer_notes.sql`, `V27__prayer_seed.sql`, `pray
 Việc nên làm thêm: Lưu ý bài 5 giữ nguyên văn câu xưng "anh" của file mẫu, Admin có thể sửa lại. Bài 13 dùng chung ô `{Người được giỗ}` cho "Chính ngày giỗ của" và "kính mời hương linh".
 
 🧪 Test tay: chạy BE (Flyway V26, V27) → `/bai-khan` có 16 bài; mở "Văn khấn gia tiên ngày giỗ": ô Ngày cúng là hôm nay âm lịch, bài hiện "ngày … tháng … năm Bính Ngọ (2026)" in nghiêng màu nhấn; đổi ngày cúng → bài đổi theo, tải lại về hôm nay; điền Tín chủ → chữ nghiêng màu nhấn; "Nam mô…" in đậm, "(Vái 3 vái)" in nghiêng; thẻ Lưu ý hiện dưới bài; ghi chú riêng lưu được (khách: tải lại vẫn còn; đăng nhập → hỏi chuyển vào tài khoản); Admin sửa bài thấy ô Lưu ý, ô ngày âm ghi "(tự điền)".
+
+### Đợt 56 - Bài khấn: ô dùng chung giữa các bài, trình soạn kiểu Word ✅ 2026-12-20
+DECISIONS #90, #108, #109, **#110** · `shared/api/openapi.yaml` · `.claude/rules/security.md` (mục Bài khấn)
+
+- [x] **Hợp đồng**: mô tả `PrayerFill` và `GET/PUT /api/prayers/{id}/fill` theo #110 (GET trả mọi giá trị chung + ghi chú của bài; PUT chỉ đặt/xóa ô có trong bài); `content`, `notes`, `note` là HTML đã lọc, giới hạn mới tính theo độ dài HTML; `npm run gen:api`. ✅ 2026-12-20
+- [x] **BE dữ liệu**: V29 tạo bảng giá trị chung theo tài khoản (`account_id` PK, `values_json`, `updated_at`), gộp từ `prayer_fill.values_json` (trùng tên lấy `updated_at` mới nhất) rồi bỏ cột `values_json`; nới cột `content`/`notes`/`note` nếu cần cho HTML. Entity khớp SQL. ✅ 2026-12-20
+- [x] **BE chuyển HTML**: migration (Java Flyway nếu SQL không đủ) đổi nội dung, Lưu ý theo cú pháp #108/#109 và ghi chú riêng (chữ thường) sang HTML, giữ vẻ ngoài (căn lề, đậm/nghiêng, `##` thành chữ đỏ đậm, bảng có hàng tiêu đề tô nền), `{Tên ô}` giữ nguyên. ✅ 2026-12-20
+- [x] **BE lọc HTML**: thêm jsoup; lọc `content`, `notes`, `note` khi ghi theo danh sách thẻ và thuộc tính CSS cho phép ở #110. `PrayerService` đọc/ghi bộ giá trị chung, PUT chỉ đụng ô có trong bài; kiểm ô (`SLOT`) trên phần chữ của HTML. ✅ 2026-12-20
+- [x] **FE trình soạn**: thêm Tiptap (StarterKit, Underline, TextAlign, TextStyle, Color, Highlight, FontFamily, cỡ chữ theo `em`, giãn dòng, Subscript/Superscript, Table); component `RichTextEditor` có thanh công cụ cuộn ngang trên điện thoại, bảng ~10 màu, nút "Chèn ô" (tên ô từ mọi bài + 3 ô ngày âm). Dùng cho Nội dung, Lưu ý (`PrayerFormDialog`) và Ghi chú riêng (bỏ nút "Chèn ô"). ✅ 2026-12-20
+- [x] **FE hiển thị**: `PrayerText` dựng HTML đã lọc thành phần tử React, thay `{Tên ô}` trong phần chữ (giá trị in nghiêng màu nhấn, chưa điền `........`), cả Đọc chữ to và A−/A+; bỏ `toBlocks`/`centeredColumns`/`toPieces` cú pháp cũ nếu không còn dùng; Lưu ý chỉ một khung nhẹ. ✅ 2026-12-20
+- [x] **FE ô dùng chung**: ô điền đọc/ghi bộ chung; khách lưu một khóa mới trên máy (gộp từ `tocpha.prayerFills` cũ, bài sau đè bài trước), ghi chú vẫn theo bài; hộp chuyển vào tài khoản khi đăng nhập gộp bộ chung + ghi chú từng bài. ✅ 2026-12-20
+- [x] Cập nhật `.claude/rules/security.md` (lọc HTML bài khấn) và `CLAUDE.md` (số quyết định, mục AI). ✅ 2026-12-20
+
+**✅ Đã làm:** như checklist. Chốt thêm khi hỏi đáp (ghi ở #110): giới hạn HTML 60k / 40k / 10k; dán từ Word bỏ màu ngoài bảng màu và cỡ/lề pt, cm; bài cũ mỗi dòng một đoạn cách 0,5em. `PUT …/fill` nhận `note: null` là giữ nguyên ghi chú; ô trong Lưu ý cũng là ô điền (tính chung giới hạn 30 ô). Chuyển HTML là migration Java V30 (bean Spring đưa vào Flyway). Thêm npm Tiptap 3.35.3 và jsoup 1.21.2.
+File chính: `db/migration/V29__prayer_shared_values.sql`, `prayer/migration/V30__PrayerHtml.java`, `prayer/service/{PrayerHtml,PrayerService}.java`, `prayer/entity/{PrayerValue,PrayerFill}.java`,
+`features/prayer/{richText,blockStyle,slots,localFill,hooks,schemas,strings}.ts`, `features/prayer/components/{RichTextEditor,PrayerText,PrayerFormDialog,FillTransferDialog}.tsx`, `features/prayer/pages/PrayerDetailPage.tsx`, `index.css` (`.prayer-doc`, `.prayer-paper`, bảng màu).
+Việc nên làm thêm: chữ ký "không chuyển" đổi định dạng nên ai đã từ chối chuyển dữ liệu trên máy sẽ được hỏi lại một lần. Bảng chỉ có một kiểu viền, chưa chỉnh độ rộng cột.
+
+🧪 Test tay: chạy BE (V29 + chuyển HTML) → 16 bài trông như trước; điền Tín chủ, Ngụ tại ở một bài → mở bài khác thấy sẵn (cả khi là khách, tải lại vẫn còn); xóa ở một bài → bài khác cũng trống; ghi chú riêng vẫn riêng từng bài. Admin sửa bài: đổi căn giữa/phải, màu, font, cỡ chữ, kẻ bảng, danh sách; dán một đoạn từ "Bài văn khấn mẫu .docx" giữ định dạng; "Chèn ô" chèn đúng tên; lưu rồi xem, Đọc chữ to và A−/A+ đúng định dạng. Thử dán `<script>`/`onerror` → bị lọc. Xem ở 375px và 1280px, chế độ tối.

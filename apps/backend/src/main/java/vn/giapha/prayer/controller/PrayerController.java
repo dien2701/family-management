@@ -96,8 +96,8 @@ class PrayerController {
     }
 
     @Operation(operationId = "getPrayerFill", summary = "Thông tin tôi đã điền cho bài khấn",
-            description = "Tài khoản đã duyệt. Chỉ của chính người gọi; chưa điền thì values rỗng. "
-                    + "Lỗi: 404 PRAYER_NOT_FOUND.")
+            description = "Tài khoản đã duyệt. Mọi giá trị chung của chính người gọi kèm ghi chú riêng của bài; "
+                    + "chưa điền thì values rỗng. Lỗi: 404 PRAYER_NOT_FOUND.")
     @ApiResponse(responseCode = "200", description = "Thành công")
     @ApiResponse(responseCode = "401", ref = ApiRefs.UNAUTHORIZED)
     @ApiResponse(responseCode = "403", ref = ApiRefs.FORBIDDEN)
@@ -108,8 +108,8 @@ class PrayerController {
     }
 
     @Operation(operationId = "savePrayerFill", summary = "Lưu thông tin tôi đã điền cho bài khấn",
-            description = "Tài khoản đã duyệt. Thay toàn bộ values của chính người gọi (tài khoản lấy từ token). "
-                    + "Lỗi: 404 PRAYER_NOT_FOUND.")
+            description = "Tài khoản đã duyệt, tài khoản lấy từ token. Chỉ đặt/xóa (rỗng) các ô có trong bài ở bộ "
+                    + "giá trị chung; note null là giữ nguyên. Lỗi: 404 PRAYER_NOT_FOUND.")
     @ApiResponse(responseCode = "200", description = "Đã lưu")
     @ApiResponse(responseCode = "400", ref = ApiRefs.VALIDATION_ERROR)
     @ApiResponse(responseCode = "401", ref = ApiRefs.UNAUTHORIZED)

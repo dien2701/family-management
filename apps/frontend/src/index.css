@@ -47,10 +47,7 @@
   --color-header: #d6e6f5;
   --color-hero-from: #d9e8f7;
   --color-hero-to: #f7fafd;
-  /* Bài khấn theo file Word mẫu (DECISIONS #109, DESIGN §1): tiêu đề mục, khung Lưu ý, bảng */
-  --color-prayer-heading: #8b1a1a;
-  --color-prayer-note: #c9a227;
-  --color-prayer-note-bg: #fbf6ea;
+  /* Bài khấn (DECISIONS #110, DESIGN §1): viền bảng và nền hàng tiêu đề bảng */
   --color-prayer-table: #a88a4a;
   --color-prayer-table-head: #f3e6c8;
 
@@ -63,6 +60,32 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
+}
+
+/*
+ * Bảng màu trình soạn bài khấn (DECISIONS #110, DESIGN §1). Giá trị lưu trong bài là hex bản sáng; khi hiển thị,
+ * PrayerText đổi sang biến này nên chế độ tối có bản đổi sắc riêng (khối :root.dark bên dưới).
+ */
+:root,
+.prayer-paper {
+  --prayer-ink: #1f2937;
+  --prayer-gray: #6b7280;
+  --prayer-maroon: #8b1a1a;
+  --prayer-red: #c5221f;
+  --prayer-orange: #c2410c;
+  --prayer-gold: #8a6100;
+  --prayer-green: #1f7a45;
+  --prayer-blue: #0b6fb3;
+  --prayer-navy: #24466f;
+  --prayer-purple: #6d4aa8;
+  --prayer-hl-yellow: #fef3c7;
+  --prayer-hl-cream: #f3e6c8;
+  --prayer-hl-red: #fdecea;
+  --prayer-hl-orange: #ffedd5;
+  --prayer-hl-green: #e6f6ec;
+  --prayer-hl-blue: #e4ecf6;
+  --prayer-hl-purple: #ede8f7;
+  --prayer-hl-gray: #eceff3;
 }
 
 /* Biến shadcn/ui theo DESIGN.md §8.2 */
@@ -122,11 +145,27 @@
   --color-header: #172539;
   --color-hero-from: #1e3352;
   --color-hero-to: #16202f;
-  --color-prayer-heading: #f2a097;
-  --color-prayer-note: #a88a3a;
-  --color-prayer-note-bg: #252015;
   --color-prayer-table: #8f7640;
   --color-prayer-table-head: #352c1a;
+  /* Bảng màu trình soạn bài khấn bản tối (giá trị lưu là hex bản sáng, xem features/prayer/richText.ts) */
+  --prayer-ink: #e5e9f0;
+  --prayer-gray: #a7b1bf;
+  --prayer-maroon: #f2a097;
+  --prayer-red: #ff8a85;
+  --prayer-orange: #fb9a5c;
+  --prayer-gold: #e6c15a;
+  --prayer-green: #5fd08b;
+  --prayer-blue: #6cc3f7;
+  --prayer-navy: #9cc0ea;
+  --prayer-purple: #b79af0;
+  --prayer-hl-yellow: #4a3b0f;
+  --prayer-hl-cream: #3a3020;
+  --prayer-hl-red: #4a2220;
+  --prayer-hl-orange: #47290f;
+  --prayer-hl-green: #17361f;
+  --prayer-hl-blue: #1d3352;
+  --prayer-hl-purple: #2f2547;
+  --prayer-hl-gray: #2b3646;
   --shadow-card: 0 2px 12px rgb(0 0 0 / 0.35);
   --shadow-overlay: 0 8px 24px rgb(0 0 0 / 0.5);
 }
@@ -179,6 +218,19 @@
   --color-tree-marriage: #d06e69;
 }
 
+/*
+ * "Trang giấy" của trình soạn bài khấn: luôn nền sáng như Word, kể cả ở giao diện tối, vì trình soạn hiện màu
+ * đúng mã hex đã lưu (bản sáng).
+ */
+:root.dark .prayer-paper {
+  color-scheme: light;
+  --color-surface: #ffffff;
+  --color-border: #e3e8ef;
+  --color-text: #0f1b2d;
+  --color-text-muted: #5b6b7f;
+  --color-prayer-table: #a88a4a;
+  --color-prayer-table-head: #f3e6c8;
+}
 
 /*
  * Tên lớp tiện ích của shadcn. Không map `accent`, `primary`, `secondary`, `border`
@@ -246,6 +298,75 @@
   summary,
   select {
     cursor: pointer;
+  }
+  /*
+   * Bài khấn soạn bằng trình soạn kiểu Word (DECISIONS #110): dùng chung cho trang xem (PrayerText) và vùng soạn
+   * (RichTextEditor) để soạn sao hiện vậy. Mỗi đoạn cách 0,5em, giãn dòng 1,6.
+   */
+  .prayer-doc {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .prayer-doc p {
+    margin: 0 0 0.5em;
+    min-height: 1.6em;
+  }
+  .prayer-doc > :last-child,
+  .prayer-doc li > p:last-child,
+  .prayer-doc td > p:last-child,
+  .prayer-doc th > p:last-child {
+    margin-bottom: 0;
+  }
+  .prayer-doc ul,
+  .prayer-doc ol {
+    margin: 0 0 0.5em;
+    padding-left: 1.6em;
+  }
+  .prayer-doc ul {
+    list-style: disc;
+  }
+  .prayer-doc ol {
+    list-style: decimal;
+  }
+  .prayer-doc li > p {
+    margin-bottom: 0.2em;
+  }
+  .prayer-doc mark {
+    background-color: var(--prayer-hl-yellow);
+    color: inherit;
+  }
+  .prayer-doc .prayer-table-wrap,
+  .prayer-doc .tableWrapper {
+    margin: 0 0 0.5em;
+    overflow-x: auto;
+  }
+  .prayer-doc table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+  }
+  .prayer-doc th,
+  .prayer-doc td {
+    border: 1px solid var(--color-prayer-table);
+    padding: 0.4em 0.6em;
+    vertical-align: middle;
+    position: relative;
+    min-width: 2em;
+  }
+  .prayer-doc th {
+    background: var(--color-prayer-table-head);
+    font-weight: 700;
+  }
+  /* Ô đang chọn khi gộp ô trong trình soạn */
+  .prayer-doc .selectedCell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgb(28 155 230 / 0.15);
+    pointer-events: none;
+  }
+  .prayer-paper .ProseMirror {
+    outline: none;
   }
   @media (prefers-reduced-motion: reduce) {
     *,

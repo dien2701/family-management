@@ -6,10 +6,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
- * Thông tin đã điền cho một bài, dùng cho cả request và response: tên ô → giá trị, kèm ghi chú riêng (null nếu không
- * có). Giới hạn của values do service kiểm tra.
+ * Thông tin đã điền, dùng cho cả request và response (DECISIONS #110): {@code values} là bộ giá trị chung mọi bài
+ * (khi gửi: chỉ ô có trong bài được đặt, rỗng là xóa), {@code note} là HTML ghi chú riêng của bài (khi gửi: null là
+ * giữ nguyên). Giới hạn của values do service kiểm tra.
  */
 public record PrayerFillBody(
         @NotNull(message = "Thiếu thông tin đã điền.") Map<String, String> values,
-        @Size(max = 2000, message = "Ghi chú tối đa 2.000 ký tự.") String note) {
+        @Size(max = 10000, message = "Ghi chú quá dài (tối đa 10.000 ký tự HTML).") String note) {
 }
